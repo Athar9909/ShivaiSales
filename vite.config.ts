@@ -8,9 +8,10 @@ import { resolve } from 'node:path';
 function inlineDemoAssets() {
   return {name:'inline-demo-assets',apply:'build' as const,closeBundle(){
     const root=resolve('dist');
-    let html=readFileSync(resolve(root,'index.html'),'utf8');
+    let html=readFileSync(resolve(root,'index.html'),'utf8').replace(/^[ \t]+$/gm,'');
     let entry='';
     html=html.replace(/<script\b[^>]*src="(\/assets\/[^\"]+\.js)"[^>]*><\/script>/g,(_,path)=>{entry='<script type="module">'+readFileSync(root+path,'utf8').replace(/<\/script/gi,'<\\/script')+'</script>';return '';});
+    html=html.replace(/^[ \t]+$/gm,'');
     html=html.replace(/<link\b[^>]*href="(\/assets\/[^\"]+\.css)"[^>]*>/g,(_,path)=>{
       const css=readFileSync(root+path,'utf8').replaceAll('/assets/geist.woff2','data:font/woff2;base64,'+readFileSync(resolve(root,'assets/geist.woff2')).toString('base64'));
       return '<style>'+css+'</style>';

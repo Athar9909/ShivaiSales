@@ -210,3 +210,5 @@
 .scheduled-reply-preview p { white-space: pre-wrap; color: var(--text-2); font-size: 12px; line-height: 1.8; margin-top: 12px; max-height: 220px; overflow: auto; }
 .badge-scheduled { background: var(--blue-bg); color: var(--primary); }
 @media(max-width:600px){.prepared-reply-card{margin:0 16px 20px;padding:17px}.prepared-reply-card > div{flex-wrap:wrap}.operations-actions{flex-wrap:wrap}}
+
+.startup-connection-note { max-width: 340px; padding: 0 20px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.8; }

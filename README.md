@@ -55,6 +55,14 @@ Use **Demo walkthrough** on Today or AI employees, or follow [the presenter guid
 - Quotation analytics, CSV export, manual outcomes, comments, and an append-only hash-linked activity trail.
 - Responsive layout, dark mode, global search and keyboard-accessible dialogs.
 
+## Hosted frontend and backend
+
+The Vercel frontend at https://shivai-sales.vercel.app forwards `/api/*` to the standalone Render backend at https://shivaisalesbg.onrender.com using `vercel.json`. API paths, authentication cookies and uploads remain on the frontend origin in the browser. API responses are not cached.
+
+The backend source is maintained separately at https://github.com/appquantive-collab/ShivaiSalesBg. Its origin validation must allow the deployed frontend; the demo domain is trusted by default in that service and can be replaced using `SHIVAI_ALLOWED_ORIGINS`.
+
+A hosted demo can need about a minute to start after being idle. Initial workspace loading allows up to 90 seconds and displays a startup explanation. The local workflow below continues to use its local API.
+
 ## Local development
 
 Python 3.11+ and Node.js 18+ are required for development. A prebuilt `dist/` is included for running the demo.

@@ -5,7 +5,8 @@ export class ApiError extends Error {
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
   const isForm = body instanceof FormData;
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), body === undefined ? 20000 : 90000);
+  // An idle hosted demo can need about a minute to wake up on first connection.
+  const timeout = window.setTimeout(() => controller.abort(), path === '/bootstrap' ? 90000 : body === undefined ? 20000 : 90000);
   try {
   const response = await fetch('/api' + path, {
     method: method || (body === undefined ? 'GET' : 'POST'), credentials: 'same-origin',

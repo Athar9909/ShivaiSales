@@ -30,7 +30,7 @@ export default function App(){
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({kind:'search'})}if(e.key==='Escape'){setDrawer(false);setAccount(false);setNotifications(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[]);
   async function action(path:string,body?:unknown,method?:string,message='Saved successfully.'){if(busy)return false;setBusy(true);try{await api(path,body,method);await refresh();if(message)notify(message);return true}catch(e:any){notify(e.message,true);return false}finally{setBusy(false)}}
   async function logout(){await api('/auth/logout',{});setData(null);setModal(null);setAccount(false);navigate('/today')}
-  if(loading)return <div className="boot"><Logo/><Loading/></div>;
+  if(loading)return <div className="boot"><Logo/><Loading text="Connecting to your workspace..."/><p className="startup-connection-note">Your workspace may need a moment to start. The first connection can take about a minute.</p></div>;
   if(startupError)return <div className="boot"><Logo/><div className="startup-error" role="alert"><h1>Let’s reconnect your workspace.</h1><p>{startupError}</p><Button variant="primary" onClick={()=>initialize()}><RefreshCw size={16}/>Retry connection</Button></div></div>;
   if(!data)return <Auth onSignedIn={()=>{navigate('/today');initialize()}}/>;
   const page=route.split('/')[1]?.split('?')[0]||'today';const pending=data.rfqs.filter(r=>r.status==='awaiting_approval').length;const editable=canEdit(data.user.role);
