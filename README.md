@@ -48,6 +48,7 @@ Use **Demo walkthrough** on Today or AI employees, or follow [the presenter guid
 - Mock read-only Focus feed, catalogue CSV import, product creation and simulated stock receipts.
 - Text extraction from digital PDF, DOCX, XLSX, text, EML and CSV; original image upload. Source documents are stored unchanged.
 - Catalogue candidate review, per-line specifications/quantity/discount edits and permission-controlled price overrides.
+- Item-level team discussions: questions, instructions and concerns stay with each requirement. Demo employees answer from catalogue, pricing and stock data; supported instructions update draft quantities/specifications or product matches and reset review.
 - Exact-decimal quotation totals, VAT, validity, delivery/installation charges and downloadable PDF.
 - Exact-version approval, PDF-review requirement, simulated dispatch and idempotent local outbox.
 - Finished stock, component-based buildable units, transactional reservations, expiry checks, manual release and net-change quotation revisions.

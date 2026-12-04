@@ -27,6 +27,7 @@ from .demo import ensure_demo, demo_state, refresh_mock_feed, router as demo_rou
 from .operations import ensure_operations, snapshot as operation_snapshot, router as operations_router
 from .followups import router as followups_router
 from .runtime import heartbeat
+from .line_discussions import discussion_rows, router as discussion_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -48,12 +49,17 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 app.include_router(demo_router)
 app.include_router(operations_router)
 app.include_router(followups_router)
+app.include_router(discussion_router)
 
 @app.middleware('http')
 async def browser_security(request, call_next):
     if request.method in ('POST','PUT','PATCH','DELETE'):
         origin = request.headers.get('origin')
         allowed = {f'http://{request.headers.get("host")}',f'https://{request.headers.get("host")}','http://127.0.0.1:5178','http://localhost:5178'}
+        # The deployed demo frontend is trusted by default. An explicitly set
+        # environment variable replaces this default, including an empty value.
+        configured_origins=os.getenv('SHIVAI_ALLOWED_ORIGINS','https://shivai-sales.vercel.app')
+        allowed.update(value.strip().rstrip('/') for value in configured_origins.split(',') if value.strip())
         if origin and origin not in allowed:
             return Response('Origin is not allowed',status_code=403)
     response = await call_next(request)
@@ -206,7 +212,9 @@ def rfq_detail(rfq_id: str,user=Depends(current_user)):
         expire_holds(db,user['tenant_id'])
         rfq = get_rfq(db,user,rfq_id)
         rfq['lines'] = rfq_lines(db,rfq_id)
+        discussion=discussion_rows(db,user['tenant_id'],rfq_id)
         for line in rfq['lines']:
+            line['discussion']=[message for message in discussion if message['line_id']==line['id']]
             if line['product_id']:
                 p = row(db,'SELECT * FROM products WHERE id=?',(line['product_id'],))
                 line['availability'] = hidden_holders(available(db,p,rfq_id),user)
@@ -646,4 +654,4 @@ def frontend(path: str):
     if path.startswith('api/'):
         raise HTTPException(404,'API route not found.')
     if (DIST/'index.html').exists(): return FileResponse(DIST/'index.html',headers={'Cache-Control':'no-store'})
-    return {'message':'Build the frontend with npm run build, or use the Vite dev server on port 5178.'}
+    return {'service':'ShivAi Sales Automation API','health':'/api/health','frontend':'Deploy the frontend separately and proxy /api requests to this service.'}

@@ -72,3 +72,12 @@ Automatic batch repeat is enabled by default. Once all requests in a preparation
 In Inbox > Follow-ups, Zara's prepared reply appears below the received conversation. Choose Review, edit & schedule to personalise it. Save changes clears prior approval and cancels any prior schedule. Approve reply enables simulated immediate delivery. Schedule reply opens a device-local date/time picker and requires review of the exact text; the reply then appears under Scheduled. Reschedule and Cancel schedule remain available there. At the due time the reply moves to Sent without sending an external message. Automation, Zara and mailbox pauses defer the scheduled delivery until resumed. Schedules use actual time; Advance demo +2m applies only to preparation estimates.
 
 The public demo startup is packaged in one HTML response, including UI code, styles and font, to avoid intermittent parallel asset stalls through development tunnels. A startup shell and bounded API requests provide a reload/retry path.
+
+
+## Human and AI discussion on every item
+
+Open any RFQ's Requirements tab. Every item now includes Questions, instructions & concerns, even before a product is matched. Type in the message field and select Send to AI. Auto route recognises clear instructions and concerns; use the dropdown to explicitly select Question, Instruction or Concern instead.
+
+Examples: ask "How many are available in stock?" for Ishaan's item-specific availability answer; ask about price for Nora's pricing context; say "Please match this item" for Arjun's catalogue match; or say "Set quantity to 24" / "Change colour to White" for supported draft updates. Changed items return to review and existing quotation approval is invalidated. A conflicting product match is cleared when the requested specifications change.
+
+Concerns are flagged for review. Mark addressed records the team's resolution without removing the discussion. Unsupported or ambiguous instructions stay visible for clarification; employee replies in this edition are local demo responses grounded in workspace data. Original messages, authors, replies and outcomes remain attached to the individual item. Automation/employee pauses queue work until resumed.

@@ -18,3 +18,8 @@ Reduced initial script transfers by separating React, icons and application code
 ## Automatic batches, prepared replies and scheduling
 
 The final standalone build and 23 workflow tests passed. A real running-server check completed a preparation batch and confirmed that three new requests started automatically. Browser checks passed prepared follow-up editing, scheduling, cancellation and due simulated delivery. Two fresh public browser visits to the self-contained page reached the demo dashboard in 3.7 seconds and 1.8 seconds. This supersedes the earlier split-bundle startup approach. No external mail was delivered.
+
+
+## Item-level human and AI collaboration
+
+The build and 32 backend tests passed. New coverage checks message persistence and RFQ ownership, read-only roles, idempotent instructions, stock answers, quantity/specification updates, quote invalidation, paused processing, concern resolution, unmatched-item suggestions and product matching. A browser walkthrough confirmed separate discussions on two items, supported AI actions, preserved history after reload and concern resolution. RFQ layouts passed at 494px, 390px and 320px after correcting the mobile breadcrumb overflow.
