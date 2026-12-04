@@ -1,0 +1,1 @@
+Geist typeface asset supplied from the existing local Sellbird checkout: sellbird/web/fonts/geist.woff2. Original typeface project: https://github.com/vercel/geist-font. The application code and UI were created for this separate demo project.

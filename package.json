@@ -1,0 +1,9 @@
+{
+  "name": "shivai-sales-automation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1 --port 5178", "build": "tsc --noEmit && vite build", "preview": "vite preview --host 127.0.0.1", "server": "python -m uvicorn backend.api:app --host 127.0.0.1 --port 8766" },
+  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1", "lucide-react": "^0.344.0" },
+  "devDependencies": { "typescript": "^5.5.3", "vite": "^5.4.2", "@vitejs/plugin-react": "^4.3.1", "@types/react": "^18.3.5", "@types/react-dom": "^18.3.0" }
+}
