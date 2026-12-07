@@ -253,3 +253,55 @@
 @media(max-width:600px){.line-discussion{padding:14px;margin-top:16px}.line-discussion-heading h4{font-size:14px}.line-discussion-heading p{font-size:12px}.line-discussion-composer>textarea{font-size:16px;min-height:106px}.line-discussion-composer>label{font-size:12px}.line-discussion-composer-footer{gap:8px}.line-discussion-composer-footer .select-wrap{width:130px;flex:1}.line-discussion-composer-footer .btn{padding:9px 11px;min-height:42px}.line-discussion-message{padding:12px}.line-discussion-help{font-size:11px}.line-discussion-message p{font-size:13px}.line-message-meta>time{margin-left:0}.line-discussion-composer-footer select{font-size:12px}}
 
 @media(max-width:600px){.topbar .breadcrumb{flex:1;min-width:0;overflow:hidden;white-space:nowrap}.topbar .breadcrumb>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.topbar-actions{flex:none}}
+
+/* AI employee management and reports */
+.employee-card h2 > button { font: inherit; color: inherit; letter-spacing: inherit; text-align: left; }
+.employee-card h2 > button:hover { color: var(--primary); }
+.employee-card-tools { display: flex; align-items: center; gap: 2px; }
+.employee-card-tools > .btn { font-size: 12px; min-height: 32px; padding: 7px 9px; }
+.employee-add-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 300px; border: 1.5px dashed var(--line); border-radius: 11px; background: transparent; color: var(--text-2); font-size: 13px; padding: 24px; text-align: center; }
+.employee-add-card:hover { border-color: var(--primary); color: var(--primary); background: color-mix(in srgb, var(--blue-bg) 45%, transparent); }
+.employee-add-card > .soft-icon { width: 46px; height: 46px; border-radius: 14px; }
+.employee-add-card > small { color: var(--muted); font-size: 12px; max-width: 230px; line-height: 1.6; }
+.employee-form-preview { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 20px; }
+.employee-form-preview > .employee-avatar { width: 46px; height: 46px; border-radius: 14px; }
+.employee-form-preview > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.employee-form-preview strong { font-size: 15px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.employee-form-preview span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.employee-form-row > .field { flex: 1; }
+.field-note { font-size: 12px; color: var(--muted); line-height: 1.6; margin: -8px 0 17px; }
+.color-swatches { display: flex; gap: 10px; }
+.color-swatch { width: 30px; height: 30px; border-radius: 9px; border: 2px solid transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.color-swatch.selected { border-color: currentColor; }
+.employee-form-footer { justify-content: flex-end !important; }
+.employee-form-footer > .employee-remove { margin-right: auto; color: var(--red); }
+.btn-danger { color: white; background: var(--red); border-color: var(--red); }
+.btn-danger:hover:not(:disabled) { filter: brightness(.94); }
+.employee-report-profile { display: flex; gap: 20px; align-items: flex-start; padding: 22px; margin-bottom: 22px; }
+.employee-report-about { flex: 1; min-width: 0; }
+.employee-report-about > p { font-size: 13px; color: var(--text-2); line-height: 1.8; margin-top: 12px; max-width: 720px; }
+.employee-report-about > .employee-capabilities { min-height: 0; margin: 14px 0 0; }
+.employee-report-dates { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; flex: none; font-size: 13px; text-align: right; }
+.employee-report-dates small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.chart-card .section-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.bar-chart.dense { gap: 4px; }
+.bar-chart.dense .chart-value { font-size: 10px; }
+.bar-chart.dense .chart-column > span { font-size: 10px; }
+.chart-legend > i.legend-actions { background: var(--violet); margin-left: 12px; }
+.work-mix { display: flex; flex-direction: column; gap: 9px; }
+.work-mix > small { font-size: 11px; letter-spacing: .06em; color: var(--muted); margin-top: 6px; }
+.work-mix-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 34px; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
+.work-mix-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-mix-row > div { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.work-mix-row > div > i { display: block; height: 100%; background: var(--primary); opacity: .85; border-radius: 4px; }
+.work-mix-row.actions > div > i { background: var(--violet); }
+.work-mix-row > strong { text-align: right; font-weight: 550; color: var(--text); }
+.data-table tbody tr.clickable { cursor: pointer; }
+.table-secondary > svg { vertical-align: -1px; }
+@media(max-width:900px){.employee-report-profile{flex-wrap:wrap}.employee-report-dates{flex-direction:row;align-items:center;width:100%;justify-content:space-between;text-align:left}}
+@media(max-width:600px){.employee-form-row{flex-direction:column;gap:0}.work-mix-row{grid-template-columns:minmax(0,1fr) 80px 30px}}
+.grouped-bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 160px; }
+.grouped-bars > i { display: block; flex: 1; max-width: 11px; border-radius: 3px 3px 0 0; }
+.grouped-bars > .bar-tasks { background: var(--primary); opacity: .85; }
+.grouped-bars > .bar-actions { background: var(--violet); opacity: .75; }
+.bar-chart.dense .grouped-bars > i { max-width: 6px; }

@@ -5,6 +5,7 @@ import {Avatar,Badge,Button,Dialog,Empty,Field,Modal,SearchInput,Select,useApp} 
 import {AvailabilityPanel,RfqTable} from './Pages';
 import Furniture from './Furniture';
 import {EmployeeDialog,ScenariosDialog,StockArrivalDialog} from './DemoPages';
+import {EmployeeFormDialog} from './EmployeeAdmin';
 
 export default function Dialogs({modal,close}:{modal:NonNullable<Dialog>;close:()=>void}){
   const {data,action,busy,refresh,navigate,toast}=useApp();const kind=modal.kind,info=modal.data||{};const [form,setForm]=useState<any>(()=>kind==='line'?{description:info.line?.description||'',quantity:info.line?.quantity||1,unit:info.line?.unit||'pcs',product_id:info.line?.product_id||'',discount:(info.line?.discount||0)/100,price_override:info.line?.price_override===null||!info.line?'':info.line.price_override/100,review:info.line?.review||'pending',omitted:!!info.line?.omitted,omit_reason:info.line?.omit_reason||'',...info.line?.specs}:kind==='new-rfq'?{customer_id:data.customers[0]?.id||'',owner_id:data.user.id,subject:'',body:'',automate:true}:kind==='new-user'?{name:'',email:'',role:'sales_executive',password:''}:kind==='new-product'?{name:'',sku:'',price:'',stock:'',category:'Chairs',material:'',color:'',finish:'',kind:'chair'}:kind==='quote-options'?{validity_days:data.settings.validity_days||30,delivery:0,installation:0}:{});const [working,setWorking]=useState(false),[error,setError]=useState(''),[files,setFiles]=useState<File[]>([]),[search,setSearch]=useState(''),[checked,setChecked]=useState(false),[connection,setConnection]=useState<any>(null);const set=(key:string,value:any)=>setForm((f:any)=>({...f,[key]:value}));
@@ -32,6 +33,7 @@ export default function Dialogs({modal,close}:{modal:NonNullable<Dialog>;close:(
     if(kind==='quote-options')await api('/rfqs/'+info.rfq_id+'/draft',{validity_days:Number(form.validity_days),delivery:Math.round(Number(form.delivery)*100),installation:Math.round(Number(form.installation)*100)});
     await refresh();close();if(!['send','catalogue-import'].includes(kind))toast(kind==='approval'?(info.reject?'Changes requested.':'Quotation approved.'):'Saved to your workspace.');
   }catch(e:any){setError(e.message)}finally{setWorking(false)}}
+  if(kind==='employee-form')return <EmployeeFormDialog employee={info.employee} onClose={close}/>;
   if(kind==='employee')return <EmployeeDialog employee={info.employee} rfqId={info.rfq_id} onClose={close}/>;
   if(kind==='demo-scenarios')return <ScenariosDialog onClose={close}/>;
   if(kind==='focus-arrival')return <StockArrivalDialog onClose={close}/>;
