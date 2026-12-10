@@ -19,3 +19,16 @@
 
 /* Task-critical text stays readable at the default browser scale. */
 .nav-item,.table-primary,.data-table,.field,.btn{font-size:14px}.data-table td>strong{font-size:14px}.table-secondary{font-size:12px}.page-head p{font-size:14px}.metric-label{font-size:13px}.badge{font-size:12px}.email-row h3,.email-row strong,.inbox-email-body{font-size:14px}.employee-card h3{font-size:14px}.employee-card>p{font-size:13px}.card-heading h2{font-size:15px}.brand-caption{font-size:9px}.nav-label{font-size:10px}.avatar-tiny{font-size:9px}.avatar-small{font-size:10px}.sidebar .brand-caption{font-size:8px}.topbar .breadcrumb{font-size:12px}@media(max-width:600px){.nav-item,.table-primary,.data-table,.btn{font-size:13px}.compact-table .table-primary{font-size:13px}.compact-table .table-secondary{font-size:11px}.metric-detail{font-size:11px}.queue-tabs>button,.work-tabs>button{font-size:12px}.mailbox-card>strong{font-size:13px}}
+.password-rules{list-style:none;margin:-8px 0 19px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;color:var(--muted)}.password-rules li{display:flex;align-items:center;gap:6px}.password-rules li.ok{color:var(--green,#2f855a)}.auth-form .signup-continue{margin-top:22px;min-height:43px}.auth-form>.notice{margin-top:22px;line-height:1.7}
+@media(max-width:600px){.password-rules{grid-template-columns:1fr}}
+.linked-agent{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.6;color:var(--primary);background:var(--blue-bg);border-radius:7px;padding:8px 10px;margin:-4px 0 14px}.linked-agent.unlinked{color:var(--muted);background:var(--surface-2)}.linked-agent>svg{flex:none}
+.sales-mail-connections{margin-bottom:28px}
+.sales-mail-card .sales-mail-logo{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:var(--bg);color:var(--text)}
+.sales-mail-card>p{margin-bottom:16px}
+.sales-mail-logo.outlook{color:#1769aa!important}.sales-mail-logo.google{color:#b33a30!important}
+.sales-mail-account{border-top:1px solid var(--line);padding:18px 0;display:flex;align-items:flex-start;flex-direction:column;gap:8px}
+.sales-mail-account strong{overflow-wrap:anywhere;max-width:100%}.sales-mail-account small,.sales-mail-setup{color:var(--muted);font-size:12px;line-height:1.6}
+.sales-mail-account p{margin:0;font-size:13px}.sales-mail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sales-mail-actions .btn{font-size:12px;min-height:34px;padding:7px 10px}.sales-mail-setup{display:block;margin-top:12px}
+.sales-mail-note{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:12px;line-height:1.6;margin-top:16px}
+.sales-mail-note svg{flex-shrink:0;margin-top:2px}.sales-mail-erp{display:flex;gap:18px;align-items:flex-start;padding:24px}.sales-mail-erp p{color:var(--muted);margin:8px 0 16px}

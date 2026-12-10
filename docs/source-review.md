@@ -38,7 +38,7 @@ The DOCX controls the proposed delivery boundaries for this blueprint. The PDF i
 - **Performance:** the 15-minute quotation acceptance target is stated for typical RFQs up to 20 lines. DOC-05/T-11 also require large parallel BOQs; agree a separate measurable target for 60+ lines rather than promising the same timing without a benchmark.
 - **Historical analytics:** history capture is requested from Week 2. Historical backfill is unconfirmed; neither six-month trends nor year-on-year comparisons can be assumed on day one.
 - **Part B scope:** the combined eight-week schedule is a planning view, not an approved commitment for all requested Stock Intelligence features. The brief places the analytics assistant MVP after baseline go-live.
-- **Existing platform:** the documents require reuse of ShivAi's workspace, agents, roles, orchestration and audit. The supplied ShivAi frontend and API clients have now been reviewed; see [frontend/API integration review](shivai-frontend-review.md). Backend/runtime code, verified contracts and deployment configuration remain to be supplied.
+- **Existing platform:** the documents require reuse of ShivAi's workspace, agents, roles, orchestration and audit. The supplied ShivAi frontend/API clients and, as of 5 December 2026, the local voice/workforce backend have been reviewed. See the [frontend/API integration review](shivai-frontend-review.md) and [current backend integration review](main-backend-sales-automation-review.md). Production automation will use the main Shivai backend/API and tenant-owned collections. The main Node.js API implementation, validated integration contracts and deployment configuration remain to be reviewed.
 
 ## Acceptance targets to preserve
 
@@ -56,7 +56,7 @@ These are document targets to validate during discovery, not measured results fr
 
 ## Inputs needed before live integration
 
-1. Main API/backend and Python/voice agent runtime source or interface contracts. The supplied frontend source is now reviewed.
+1. Main Node.js API/backend source and current deployment/interface contracts. The supplied frontend and local voice/workforce backend source are now reviewed; main API authentication, tenant models, controllers and deployed runtime wiring remain unverified.
 2. Client-approved Focus version, sandbox/base URL, service-account permissions, API collection and data dictionary.
 3. Products, photos, warehouse eligibility, stock, ERP allocations, customer prices, units and BOM samples (D1-D3, D6-D7, D11-D12).
 4. Confirmed hold start/expiry/release/reconciliation policies and Won/Lost recording (D1, D4-D5).

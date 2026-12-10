@@ -20,4 +20,4 @@ function inlineDemoAssets() {
     writeFileSync(resolve(root,'index.html'),html);
   }};
 }
-export default defineConfig({plugins:[react(),inlineDemoAssets()],server:{proxy:{'/api':'http://127.0.0.1:8766'}},build:{outDir:'dist'}});
+export default defineConfig({plugins:[react(),inlineDemoAssets()],build:{outDir:'dist'}});

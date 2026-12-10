@@ -1,5 +1,7 @@
 # ShivAi Sales Automation
 
+> Historical initial blueprint. The 5 December 2026 decision is to implement automation within the main Shivai backend and main API, using tenant-owned collections. The local voice/workforce runtime has now been inspected. See the [current backend integration review](main-backend-sales-automation-review.md), which supersedes the separate sales-backend/default PostgreSQL proposals and records the main Node.js API source review still pending.
+
 A sales automation platform combining Sellbird's workflow patterns with ShivAi agents and a Libero RFQ-to-quotation module.
 
 Status: initial project blueprint, with the supplied ShivAi React/TypeScript frontend and API clients reviewed. No sales application, live integration, or model provider has been configured yet. Backend/runtime contracts are the next dependency.

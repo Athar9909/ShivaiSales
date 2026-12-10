@@ -1,5 +1,7 @@
 # ShivAi frontend and API integration review
 
+> Follow-up, 5 December 2026: the local voice/workforce backend is now available and has been inspected. See the [main backend sales automation review](main-backend-sales-automation-review.md). Production sales automation will live within the main Shivai backend and main API. The main Node.js API implementation remains unavailable; the earlier access status below is historical.
+
 Reviewed 3 December 2026, from the local source supplied by the user:
 `C:/Users/admin/Desktop/ShivAI/shivai-calling-frontend`.
 
