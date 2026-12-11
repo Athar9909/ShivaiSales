@@ -10,13 +10,19 @@ function inlineDemoAssets() {
     const root=resolve('dist');
     let html=readFileSync(resolve(root,'index.html'),'utf8').replace(/^[ \t]+$/gm,'');
     let entry='';
-    html=html.replace(/<script\b[^>]*src="(\/assets\/[^\"]+\.js)"[^>]*><\/script>/g,(_,path)=>{entry='<script type="module">'+readFileSync(root+path,'utf8').replace(/<\/script/gi,'<\\/script')+'</script>';return '';});
+    html=html.replace(/<script\b[^>]*src="(\/assets\/[^\"]+\.js)"[^>]*><\/script>/g,(_,path)=>{
+      // Inlined into the page, the entry's "./chunk.js" imports would resolve against "/", not "/assets/".
+      const code=readFileSync(root+path,'utf8').replace(/(\bimport\s*\(\s*|\bfrom\s*)(["'])\.\//g,(_m,lead,quote)=>lead+quote+'/assets/').replace(/<\/script/gi,'<\\/script');
+      entry='<script type="module">'+code+'</script>';return '';
+    });
     html=html.replace(/^[ \t]+$/gm,'');
     html=html.replace(/<link\b[^>]*href="(\/assets\/[^\"]+\.css)"[^>]*>/g,(_,path)=>{
       const css=readFileSync(root+path,'utf8').replaceAll('/assets/geist.woff2','data:font/woff2;base64,'+readFileSync(resolve(root,'assets/geist.woff2')).toString('base64'));
       return '<style>'+css+'</style>';
     });
-    html=html.replace('</body>',entry+'</body>');
+    // A function, not a string: in a replacement string "$&", "$`" and "$'" are patterns,
+    // and minified code containing them would splice page HTML into the script.
+    html=html.replace('</body>',()=>entry+'</body>');
     writeFileSync(resolve(root,'index.html'),html);
   }};
 }
