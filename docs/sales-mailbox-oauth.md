@@ -16,7 +16,7 @@ AGENT_RUNTIME_URL=<configured runtime URL>
 AGENT_RUNTIME_SERVICE_TOKEN=<runtime service token>
 ```
 
-Preserve the existing vault encryption key: replacing it makes existing credentials unreadable. Configure secrets only in the deployment secret store. Set `VITE_SHIVAI_API_URL=https://staging.nodejs.callshivai.com/api/v1` in the Vercel frontend project. Include `https://shivai-sales.vercel.app` in API Gateway CORS and deploy both the API and `salesScheduler` Lambda.
+Preserve the existing vault encryption key: replacing it makes existing credentials unreadable. Configure secrets only in the deployment secret store. Set `SHIVAI_API_URL=https://staging.nodejs.callshivai.com/api/v1` in the Vercel frontend project. Include `https://shivai-sales.vercel.app` in API Gateway CORS and deploy both the API and `salesScheduler` Lambda.
 
 Before deploying, select the intended staging database and run the backend `node scripts/sync-sales-mail-indexes.cjs` to review the plan, then `node scripts/sync-sales-mail-indexes.cjs --apply` against that database. Index creation is a database change and must use the actual staging credentials; the local test database is not necessarily staging.
 

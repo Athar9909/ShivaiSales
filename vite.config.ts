@@ -20,4 +20,5 @@ function inlineDemoAssets() {
     writeFileSync(resolve(root,'index.html'),html);
   }};
 }
-export default defineConfig({plugins:[react(),inlineDemoAssets()],build:{outDir:'dist'}});
+// Only SHIVAI_API_URL (plus VITE_*) reaches the browser bundle, so other SHIVAI_* server secrets never leak.
+export default defineConfig({plugins:[react(),inlineDemoAssets()],envPrefix:['VITE_','SHIVAI_API_URL'],build:{outDir:'dist'}});

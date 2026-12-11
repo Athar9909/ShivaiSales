@@ -3,8 +3,6 @@
 // CRM is installed into it as an app. Provider tokens stay in the backend vault.
 import {SHIVAI_API, Tokens, api, clearSession, saveSession, session} from './api';
 export {SHIVAI_API};
-/** Catalogue id of the "Sales Automation CRM" app in the ShivAi App catalog. */
-export const SALES_APP_ID: string = import.meta.env.VITE_SHIVAI_SALES_APP_ID || '';
 
 /** ShivAi's sign-up password rule (shivAi-com-backend registerSchema). */
 export const PASSWORD_RULES: [string, (p: string) => boolean][] = [
@@ -60,30 +58,36 @@ export async function shivaiLogin(email: string, password: string): Promise<stri
   }
 }
 
+/** Emails a reset link that opens this app. Says nothing about whether the email has an account. */
+export async function shivaiForgotPassword(email: string): Promise<void> {
+  try { await shivai('/auth/forgot-password', {email: email.trim().toLowerCase(), app: 'sales-crm'}); }
+  catch (error: any) { if (error.status !== 404) throw error; }
+}
+
+/** Sets a new password with the token from the reset email. */
+export async function shivaiResetPassword(token: string, password: string): Promise<void> {
+  try { await shivai('/auth/reset-password', {token, newPassword: password, confirmPassword: password}); }
+  catch (error: any) {
+    if ([401, 404].includes(error.status)) throw new Error('This reset link has expired or was already replaced. Request a new one.');
+    throw error;
+  }
+}
+
 export async function shivaiRegister(fullName: string, email: string, password: string): Promise<string> {
   const {tokens} = await shivai<{tokens: Tokens}>('/auth/register', {fullName, email, password, confirmPassword: password});
   savePlatformSession({...tokens, email: email.trim().toLowerCase()});
   return tokens.accessToken;
 }
 
+/** Whether the server added Sales Automation CRM to the account's ShivAi apps. */
 export type AppStatus = 'installed' | 'not_configured' | 'not_allowed' | 'failed';
 
-/** Adds Sales Automation CRM to the account's installed apps (tenant accounts only). */
-export async function installSalesApp(token: string): Promise<AppStatus> {
-  if (!SALES_APP_ID) return 'not_configured';
-  try {
-    const {skillApps = []} = await shivai<{skillApps: any[]}>('/skill-apps', undefined, token);
-    if (skillApps.some(s => (typeof s.app_id === 'object' ? s.app_id?._id : s.app_id) === SALES_APP_ID)) return 'installed';
-    await shivai('/skill-apps', {app_id: SALES_APP_ID}, token);
-    return 'installed';
-  } catch (error: any) {
-    if (error.status === 409) return 'installed';
-    if (error.status === 403) return 'not_allowed';  // staff and sub-tenants cannot install apps
-    return 'failed';
-  }
-}
+export type OpenedWorkspace = {user: any; sales_team: any; app: Exclude<AppStatus, 'not_allowed'> | null; onboarding: boolean};
 
-/** Opens (or creates) the sales workspace for this ShivAi account and sets up its AI team. */
+/**
+ * Opens (or creates) the sales workspace for this ShivAi account, sets up its AI
+ * team and, for account owners, installs Sales Automation CRM in their ShivAi apps.
+ */
 export function openWorkspace(company?: string) {
-  return api('/session', company ? {company} : {});
+  return api<OpenedWorkspace>('/session', company ? {company} : {});
 }

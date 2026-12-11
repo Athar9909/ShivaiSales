@@ -23,7 +23,7 @@ Requires Node.js 18+ and a running main API.
 
 ```powershell
 npm install
-$env:VITE_SHIVAI_API_URL = "http://localhost:8080/api/v1"   # or the staging API
+$env:SHIVAI_API_URL = "http://localhost:8080/api/v1"   # or the staging API
 npm run dev                                                 # http://127.0.0.1:5178
 ```
 
@@ -35,7 +35,7 @@ The main API must allow this origin in CORS. Port 5178 is the one configured for
 npm run build
 ```
 
-Set `VITE_SHIVAI_API_URL` (and `VITE_SHIVAI_SALES_APP_ID` once the app exists in the ShivAi app catalogue) in the Vercel project. `vercel.json` only builds the static app; API calls go straight to the main API.
+Set `SHIVAI_API_URL` in the Vercel project. The API adds Sales Automation CRM to each tenant's ShivAi apps on first sign-in. `vercel.json` only builds the static app; API calls go straight to the main API.
 
 ## Checks
 

@@ -1,4 +1,7 @@
-export default function Furniture({kind='chair',color='Black',large=false}:{kind?:string;color?:string;large?:boolean}) {
+/** A product picture: the uploaded photo when there is one, otherwise an illustration of its kind. */
+export default function Furniture({kind='chair',color='Black',large=false,image}:{kind?:string;color?:string;large?:boolean;image?:string|null}) {
+  if(image)return <img src={image} alt={`${color} ${kind}`} className={'furniture furniture-photo '+(large?'large':'')} loading="lazy"/>;
+  color=color||'Black';
   const paint = color.toLowerCase().includes('oak')?'#cba77a':color==='Cream'?'#e9dfcd':color==='White'?'#dbe1e4':color==='Walnut'?'#8b6250':color==='Grey'?'#9da4ad':'#3c4651';
   const dark = '#2c3642', light='#c3cbd1';
   return <svg viewBox="0 0 160 140" className={'furniture '+(large?'large':'')} role="img" aria-label={`${color} ${kind}`}>
