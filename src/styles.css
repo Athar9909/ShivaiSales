@@ -32,3 +32,29 @@
 .sales-mail-actions .btn{font-size:12px;min-height:34px;padding:7px 10px}.sales-mail-setup{display:block;margin-top:12px}
 .sales-mail-note{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:12px;line-height:1.6;margin-top:16px}
 .sales-mail-note svg{flex-shrink:0;margin-top:2px}.sales-mail-erp{display:flex;gap:18px;align-items:flex-start;padding:24px}.sales-mail-erp p{color:var(--muted);margin:8px 0 16px}
+/* Email attachments */
+.email-files{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.email-files-head{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:11px}
+.email-file-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.email-file{display:flex;align-items:stretch;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.email-file:hover{border-color:var(--primary);box-shadow:0 4px 14px #2c58e914}
+.email-file button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.email-file button:disabled{cursor:progress}
+.email-file-main{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:10px 12px;text-align:left}
+.email-file-icon{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--surface-3);color:var(--text-2)}
+.email-file.pdf .email-file-icon{background:var(--red-bg);color:var(--red)}
+.email-file.sheet .email-file-icon{background:var(--green-bg);color:var(--green)}
+.email-file.image .email-file-icon{background:var(--violet-bg);color:var(--violet)}
+.email-file.mail .email-file-icon{background:var(--blue-bg);color:var(--primary)}
+.email-file-text{min-width:0;display:flex;flex-direction:column;gap:2px}
+.email-file-text strong{font-size:13px;font-weight:550;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.email-file-text small{font-size:11.5px;color:var(--muted)}
+.email-file-download{flex:none;width:38px;display:grid;place-items:center;border-left:1px solid var(--line)!important;color:var(--muted)!important}
+.email-file-download:hover{color:var(--primary)!important;background:var(--surface-2)!important}
+.email-files-toggle{display:inline-flex;align-items:center;gap:6px;margin:12px 0 10px;padding:0;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+.email-files-toggle:hover{color:var(--primary)}
+.email-file-preview{flex:1;min-height:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;overflow:auto}
+.email-file-preview img{max-width:100%;max-height:70dvh;object-fit:contain;display:block}
+.email-file-preview iframe{width:100%;height:70dvh;border:0;background:#fff}
+.email-file-preview-actions>div{display:flex;gap:8px}
+.email-row-files{display:inline-flex;align-items:center;gap:3px;color:var(--muted)}
