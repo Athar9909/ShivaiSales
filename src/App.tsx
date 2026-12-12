@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useState} from 'react';
+import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Activity,BarChart3,Bell,BookOpen,Boxes,Check,CheckCheck,ChevronDown,ChevronRight,FileCheck2,FileText,Home,Layers,LogOut,Mail,Menu,Moon,Package,Plus,RefreshCw,Search,Settings2,ShieldCheck,Sparkles,Sun,Users,Workflow,X} from 'lucide-react';
 import {api,session,Bootstrap,date,initials,roleName,setWorkspaceCurrency} from './api';
 import {AppContext,Avatar,ErrorBoundary,Badge,Button,Dialog,Field,Loading,Logo,Modal,Select,canEdit} from './components';
@@ -17,14 +17,26 @@ export default function App(){
   const [data,setData]=useState<Bootstrap|null>(null),[loading,setLoading]=useState(true),[route,setRoute]=useState(location.hash.slice(1)||'/today'),[modal,setModal]=useState<Dialog>(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[toast,setToast]=useState<{message:string;error:boolean}|null>(null),[drawer,setDrawer]=useState(false),[account,setAccount]=useState(false),[notifications,setNotifications]=useState(false),[dark,setDark]=useState(localStorage.getItem('shivai-theme')==='dark');
   const navigate=useCallback((path:string)=>{location.hash=path;setDrawer(false)},[]);
   const notify=useCallback((message:string,error=false)=>setToast({message,error}),[]);
-  const refresh=useCallback(async()=>{const next=await api<Bootstrap>('/bootstrap');setWorkspaceCurrency(next.settings?.currency);setData(next);setRevision(n=>n+1)},[]);
+  // Live updates: remember which version of the workspace is on screen, when it was loaded and whether workflows are running.
+  const loadedVersion=useRef(0),loadedAt=useRef(0),workRunning=useRef(false);
+  const refresh=useCallback(async()=>{const next=await api<Bootstrap>('/bootstrap');loadedVersion.current=next.version??0;loadedAt.current=Date.now();workRunning.current=next.jobs.some(j=>['queued','running'].includes(j.status));setWorkspaceCurrency(next.settings?.currency);setData(next);setRevision(n=>n+1)},[]);
   const [startupError,setStartupError]=useState('');
   const initialize=useCallback(async()=>{setLoading(true);setStartupError('');try{try{await refresh()}catch(error:any){if(error.status!==401||!session())throw error;await api('/session',{});await refresh()}}catch(error:any){setData(null);if(error.status!==401)setStartupError(error.message||'The workspace could not be reached.')}finally{setLoading(false)}},[refresh]);
   useEffect(()=>{initialize();const expired=()=>{setData(null);setLoading(false)};const change=()=>setRoute(location.hash.slice(1)||'/today');window.addEventListener('session-expired',expired);window.addEventListener('hashchange',change);return()=>{window.removeEventListener('session-expired',expired);window.removeEventListener('hashchange',change)}},[initialize]);
   useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('shivai-theme',dark?'dark':'light')},[dark]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),4500);return()=>clearTimeout(timer)},[toast]);
-  useEffect(()=>{if(!data)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},60000);return()=>clearInterval(timer)},[Boolean(data),refresh]);
-  useEffect(()=>{if(!data?.jobs.some(j=>['queued','running'].includes(j.status)))return;const timer=setInterval(()=>refresh().catch(()=>{}),2000);return()=>clearInterval(timer)},[data?.jobs,refresh]);
+  // While the tab is visible, ask the API whether anything changed (a tiny request) and reload the workspace only when it did:
+  // every 3 s while workflows run, otherwise every 10 s, plus a full reload every 5 minutes as a safety net.
+  // Nothing runs while the tab is hidden. One check at a time, and errors just wait for the next turn.
+  // An API without /changes (404) falls back to the old full reload every minute.
+  useEffect(()=>{if(!data)return;let stopped=false,checking=false,legacy=false,timer=0;
+    const check=async()=>{if(stopped||checking)return;checking=true;window.clearTimeout(timer);
+      try{if(document.visibilityState==='visible'){if(Date.now()-loadedAt.current>=(legacy?60000:300000))await refresh();else if(!legacy){const answer=await api<{changed:boolean}>('/changes?since='+loadedVersion.current);if(answer.changed&&!stopped)await refresh()}}}
+      catch(error:any){if(error?.status===404)legacy=true}
+      finally{checking=false;if(!stopped)timer=window.setTimeout(check,workRunning.current?3000:10000)}};
+    timer=window.setTimeout(check,workRunning.current?3000:10000);
+    const shown=()=>{if(document.visibilityState==='visible')check()};document.addEventListener('visibilitychange',shown);
+    return()=>{stopped=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',shown)}},[Boolean(data),refresh]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({kind:'search'})}if(e.key==='Escape'){setDrawer(false);setAccount(false);setNotifications(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[]);
   async function action(path:string,body?:unknown,method?:string,message='Saved successfully.'){if(busy)return false;setBusy(true);try{await api(path,body,method);await refresh();if(message)notify(message);return true}catch(e:any){notify(e.message,true);return false}finally{setBusy(false)}}
   async function logout(){clearPlatformSession();setData(null);setModal(null);setAccount(false);navigate('/today')}

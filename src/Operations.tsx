@@ -11,9 +11,14 @@ const EVENT_LABEL:Record<string,string>={created:'Workflow created',claimed:'Pic
 export const workflowLabel=(w:any)=>!w?'':w.status==='needs_attention'?'Needs attention':w.status==='completed'?'Prepared':w.status==='running'?'Being prepared':w.status==='queued'?'Queued':w.status==='paused'?'Paused':w.status==='dismissed'?'Dismissed':w.status;
 const badgeFor=(status:string)=>status==='needs_attention'||status==='failed'?'failed':status==='retrying'?'paused':status==='pending'?'neutral':status==='completed'?'completed':status==='dismissed'?'superseded':status;
 
-/** Polls the operations snapshot while the tab is visible. */
-function useOperations(){const {revision}=useApp();const [value,setValue]=useState<any>(null),[error,setError]=useState('');const [tick,setTick]=useState(0);
-  useEffect(()=>{let active=true;const load=()=>{if(document.visibilityState!=='visible')return;api('/operations').then(v=>{if(active){setValue(v);setError('')}}).catch(e=>{if(active)setError(e.message)})};load();const timer=setInterval(load,10000);return()=>{active=false;clearInterval(timer)}},[revision,tick]);
+/**
+ * Loads the operations snapshot again whenever the workspace changes (the app's change check bumps `revision`).
+ * /operations also advances queued workflow steps, so while work is queued or running it is polled every
+ * 10 s to help a backlog finish faster; when nothing is running it is not polled at all.
+ */
+function useOperations(){const {revision,data}=useApp();const [value,setValue]=useState<any>(null),[error,setError]=useState('');const [tick,setTick]=useState(0);
+  const working=Boolean(data?.jobs.some(j=>['queued','running'].includes(j.status)));
+  useEffect(()=>{let active=true,loading=false;const load=()=>{if(loading||document.visibilityState!=='visible')return;loading=true;api('/operations').then(v=>{if(active){setValue(v);setError('')}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{loading=false})};load();const timer=working?setInterval(load,10000):0;return()=>{active=false;if(timer)clearInterval(timer)}},[revision,tick,working]);
   return {value,error,reload:()=>setTick(t=>t+1)}}
 
 function StagePath({steps}:{steps:any[]}){return <div className="operation-stage-path">{steps.map((s,i)=><span key={s.key} className={s.status==='completed'?'done':['running','retrying'].includes(s.status)?'current':s.status==='failed'?'failed':''} title={s.label+' · '+(STEP_STATUS[s.status]||s.status)}>{s.status==='completed'?<Check size={11}/>:s.status==='failed'?<X size={11}/>:<i/>}{s.employee}{i<steps.length-1&&<ChevronRight size={10}/>}</span>)}</div>}
