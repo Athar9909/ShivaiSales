@@ -37,6 +37,16 @@ export default function App(){
     timer=window.setTimeout(check,workRunning.current?3000:10000);
     const shown=()=>{if(document.visibilityState==='visible')check()};document.addEventListener('visibilitychange',shown);
     return()=>{stopped=true;window.clearTimeout(timer);document.removeEventListener('visibilitychange',shown)}},[Boolean(data),refresh]);
+  // New mail: while the tab is visible, ask the API to check the connected mailboxes every minute and as soon as the
+  // tab comes back into view (say, after sending a test email from Gmail). The API only checks mailboxes not checked in
+  // the last 30 s; a new message bumps the workspace version, and we reload at once when this call reports one.
+  const hasMailbox=Boolean(data?.mailboxes?.length);
+  useEffect(()=>{if(!hasMailbox)return;let stopped=false,running=false,missing=false;
+    const pull=async()=>{if(stopped||running||missing||document.visibilityState!=='visible')return;running=true;
+      try{const result=await api<{added?:number}>('/inbox/refresh',{});if(result?.added&&!stopped)await refresh()}catch(error:any){if(error?.status===404)missing=true}finally{running=false}};
+    pull();const timer=window.setInterval(pull,60000);
+    const shown=()=>{if(document.visibilityState==='visible')pull()};document.addEventListener('visibilitychange',shown);window.addEventListener('focus',shown);
+    return()=>{stopped=true;window.clearInterval(timer);document.removeEventListener('visibilitychange',shown);window.removeEventListener('focus',shown)}},[hasMailbox,refresh]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({kind:'search'})}if(e.key==='Escape'){setDrawer(false);setAccount(false);setNotifications(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[]);
   async function action(path:string,body?:unknown,method?:string,message='Saved successfully.'){if(busy)return false;setBusy(true);try{await api(path,body,method);await refresh();if(message)notify(message);return true}catch(e:any){notify(e.message,true);return false}finally{setBusy(false)}}
   async function logout(){clearPlatformSession();setData(null);setModal(null);setAccount(false);navigate('/today')}
