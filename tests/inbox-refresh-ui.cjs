@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
       if (p.startsWith('/changes')) return route.fulfill({headers, json: {data: {version: 1, changed: false}}});
       return route.fulfill({headers, json: {data: {}}});
     });
-    await page.goto(base + '/#/inbox');
+    await page.goto(base + '/#/inbox?tab=received');
     await page.locator('.email-row').filter({hasText: 'Older enquiry'}).waitFor();
     await page.waitForFunction(() => true); // let the first refresh settle
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.locator('.email-row').filter({hasText: 'Quote request - Abu Dhabi'}).waitFor({timeout: 5000});
     assert.equal(refreshes, 2);
-    assert.equal(page.url(), base + '/#/inbox', 'no navigation was needed');
+    assert.equal(page.url(), base + '/#/inbox?tab=received', 'no navigation was needed');
 
     // Repeated focus events while a check runs do not pile up requests.
     await page.evaluate(() => { for (let i = 0; i < 5; i++) window.dispatchEvent(new Event('focus')); });

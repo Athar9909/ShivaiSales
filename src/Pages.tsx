@@ -6,7 +6,25 @@ import {CURRENCIES} from './Onboarding';
 import LiveOperations from './Operations';
 import Furniture from './Furniture';
 
-export function useRemote<T=any>(path:string,revision=0){const [value,setValue]=useState<T|null>(null),[error,setError]=useState('');useEffect(()=>{let active=true;api<T>(path).then(v=>{if(active){setValue(v);setError('')}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[path,revision]);return {value,error}}
+/**
+ * Page data from the API. The last answer for each path is kept for this browser
+ * tab, so reopening a page shows it at once and refreshes it in the background;
+ * the spinner only appears the first time. Answers are kept per signed-in user
+ * and workspace (setRemoteScope), never shared between them.
+ */
+const remoteCache=new Map<string,unknown>();
+let remoteScope='';
+export function setRemoteScope(scope:string){if(scope!==remoteScope){remoteScope=scope;remoteCache.clear()}}
+export function useRemote<T=any>(path:string,revision=0){
+  const key=remoteScope+'|'+path;
+  const [state,setState]=useState<{key:string;value:T|null}>(()=>({key,value:(remoteCache.get(key) as T)??null}));const [error,setError]=useState('');
+  useEffect(()=>{let active=true;const requested=remoteScope+'|'+path;
+    api<T>(path).then(v=>{if(requested===remoteScope+'|'+path)remoteCache.set(requested,v);if(active){setState({key:requested,value:v});setError('')}}).catch(e=>{if(active)setError(e.message)});
+    return()=>{active=false}},[path,revision]);
+  const value=state.key===key?state.value:((remoteCache.get(key) as T)??null);
+  // A failed background refresh keeps what is on screen; the error shows only when there is nothing to show.
+  return {value,error:value===null?error:''};
+}
 
 export function RfqTable({items,compact=false}:{items:RFQ[];compact?:boolean}){const {navigate}=useApp();if(!items.length)return <Empty title="You’re all caught up" description="New enquiries and quotations that need your input will appear here."/>;return <div className="table-scroll"><table className={'data-table '+(compact?'compact-table':'')}><thead><tr><th>ENQUIRY / CUSTOMER</th><th>STATUS</th>{!compact&&<th>OWNER</th>}<th className="align-right">{compact?'LINE ITEMS':'QUOTATION VALUE'}</th><th className="align-right">{compact?'':'RECEIVED'}</th></tr></thead><tbody>{items.map((r,i)=><tr key={r.id} onClick={()=>navigate('/rfqs/'+r.id)}><td><div className="table-identity"><Avatar name={r.customer} color={i}/><div><button className="table-primary" onClick={()=>navigate('/rfqs/'+r.id)}>{r.customer}</button><span className="table-secondary">{r.number}<span className="inline-dot">·</span>{r.subject}</span></div></div></td><td><Badge status={r.status}/></td>{!compact&&<td><div className="owner-cell"><Avatar name={r.owner} size="tiny" color={2}/><span>{r.owner.split(' ')[0]}</span></div></td>}<td className="align-right">{compact?<span className="muted">{r.line_count} items</span>:r.quote_totals?<strong className="money">{currency(r.quote_totals.total)}</strong>:<span className="muted">To be prepared</span>}</td><td className="align-right">{compact?<button className="review-link">Review <ChevronRight size={14}/></button>:<span className="muted">{date(r.received_at)}</span>}</td></tr>)}</tbody></table></div>}
 

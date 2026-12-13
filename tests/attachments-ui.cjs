@@ -49,7 +49,7 @@ const server = http.createServer((req, res) => {
       if (p.startsWith('/changes')) return route.fulfill({headers, json: {data: {version: 1}}});
       return route.fulfill({headers, json: {data: {}}});
     });
-    await page.goto(base + '/#/inbox');
+    await page.goto(base + '/#/inbox?tab=received');
     const files = page.locator('.email-files');
     await files.getByText('3 attachments').waitFor();
     // The list row shows the paperclip count of real attachments only.
