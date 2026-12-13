@@ -4,4 +4,5 @@ import App from './App';
 import {ErrorBoundary} from './components';
 import './styles.css';
 import './operations.css';
+import './design-reset.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><ErrorBoundary full><App/></ErrorBoundary></React.StrictMode>);
