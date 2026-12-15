@@ -5,8 +5,8 @@ import {Badge, Button, Loading, Modal, useApp} from './components';
 import {hasPlatformSession, salesMailApi} from './shivai';
 
 type Provider = {id: 'google' | 'outlook'; name: string; configured: boolean};
-type Account = {id: string; provider: Provider['id']; email: string; connected: boolean; status: string; connected_at: string; verified_at: string | null; error: string | null};
-type Connections = {providers: Provider[]; accounts: Account[]};
+type Account = {id: string; provider: Provider['id']; email: string; connected: boolean; status: string; connected_at: string; verified_at: string | null; error: string | null; can_manage?: boolean};
+type Connections = {providers: Provider[]; accounts: Account[]; can_connect?: boolean};
 
 export default function MailConnections() {
   const {data, toast} = useApp();
@@ -15,6 +15,7 @@ export default function MailConnections() {
   const [oauthNotice, setOauthNotice] = useState<{message: string; failed: boolean} | null>(null);
   const available = hasPlatformSession(data.user.email);
   const owner = data.user.role === 'administrator';
+  const canConnect = value?.can_connect ?? owner;
   const reload = useCallback(async () => { const result = await salesMailApi<Connections>(); setValue(result); setError(''); }, []);
   useEffect(() => {
     if (!available) return;
@@ -25,7 +26,8 @@ export default function MailConnections() {
   useEffect(() => {
     const url = new URL(location.href), result = url.searchParams.get('mail_oauth');
     if (!result) return;
-    const message = result === 'connected' ? 'Mailbox connected to your Sales CRM workspace.' : result === 'cancelled' ? 'Connection cancelled. You can connect again whenever you are ready.' : 'The mailbox could not be connected. Try again and allow the requested mail permissions.';
+    const messages:Record<string,string> = {connected:'Mailbox connected to your Sales CRM workspace.',cancelled:'Connection cancelled. You can connect again whenever you are ready.',membership_changed:'Your Sales CRM access changed while connecting. Sign in again or contact your administrator.',missing_refresh_token:'Offline access was not granted. Connect again and allow the requested access.',missing_mail_scopes:'Mail permissions were not granted. Connect again and allow the requested mail permissions.',mailbox_owned_by_another_user:'This mailbox is already connected to another team member. Ask your administrator to review its ownership.',provider_configuration:'This email provider needs an administrator to correct its OAuth configuration.',authorization_expired:'The sign-in authorization expired. Please connect again.'};
+    const message = messages[result] || 'The mailbox could not be connected. Try again and allow the requested mail permissions.';
     setOauthNotice({message, failed: result !== 'connected' && result !== 'cancelled'});
     url.searchParams.delete('mail_oauth'); history.replaceState(null, '', url.href);
   }, []);
@@ -61,14 +63,14 @@ export default function MailConnections() {
           <strong>{account.email}</strong><Badge status={account.connected ? 'active' : 'paused'}>{account.connected ? 'Connected' : 'Reconnect required'}</Badge>
           <small>{account.verified_at ? 'Checked ' + ago(account.verified_at) : 'Connected ' + ago(account.connected_at)}</small>
           {account.error && <p role="status">{account.error}</p>}
-          {owner && <div className="sales-mail-actions">
+          {(account.can_manage ?? owner) && <div className="sales-mail-actions">
             {account.connected ? <Button disabled={Boolean(busy)} busy={busy === account.id} onClick={() => run(account.id, async () => { await salesMailApi('/' + account.id + '/check', {}); await reload(); toast('Mailbox connection verified.'); })}><RefreshCw size={14}/>Check connection</Button> : <Button disabled={Boolean(busy) || !provider.configured} onClick={() => connect(provider.id)}>Reconnect</Button>}
             <Button disabled={Boolean(busy)} onClick={() => setRemoving(account)}><Unplug size={14}/>Disconnect</Button>
           </div>}
         </div>)}
-        {owner && <Button className="full" variant="primary" disabled={!available || !provider.configured || Boolean(busy)} busy={busy === provider.id} onClick={() => connect(provider.id)}><Link2 size={15}/>{accounts.length ? 'Connect another account' : 'Connect ' + provider.name}</Button>}
+        {canConnect && <Button className="full" variant="primary" disabled={!available || !provider.configured || Boolean(busy)} busy={busy === provider.id} onClick={() => connect(provider.id)}><Link2 size={15}/>{accounts.length ? 'Connect another account' : 'Connect ' + provider.name}</Button>}
         {available && value && !provider.configured && <small className="sales-mail-setup">Your administrator needs to enable {provider.name} on ShivAi before you can connect.</small>}
-        {available && !owner && <small className="sales-mail-setup">Your account owner manages mailbox connections.</small>}
+        {available && value && !canConnect && <small className="sales-mail-setup">Individual mailbox connections are not enabled for your account.</small>}
       </div>;
     })}</div>
     <p className="sales-mail-note"><ShieldCheck size={15}/>Google or Microsoft handles sign-in. Only the accounts you approve are linked to this workspace.</p>

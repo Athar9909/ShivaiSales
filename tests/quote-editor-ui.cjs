@@ -16,7 +16,8 @@ function quoteOf(lines, version = 1, status = 'draft') {
   return {id: 'q' + version, rfq_id: 'rfq1', number: 'QT-1', version, status, lines: out, totals: {subtotal, discount, delivery: 0, installation: 0, net: subtotal - discount, vat, vat_bps: 500, total: subtotal - discount + vat}, digest: 'd' + Math.random(), valid_until: '2026-12-31', created_at: iso(600), approvals: []};
 }
 let lines = [line('l1', 'Black mesh chair', 10, products[0]), line('l2', 'Desk', 2, products[1])];
-let quote = quoteOf(lines), role = 'sales_executive';
+let quote = quoteOf(lines), role = 'sales_executive', queueFeature = false;
+const decisions = [];
 const patches = [];
 const rfq = () => ({id: 'rfq1', number: 'RFQ-1', subject: 'Mapei Office', status: 'needs_review', customer: 'Mapei', customer_email: 'buyer@mapei.example', contact: 'Sonia', owner: 'Eli Exec', owner_id: 'tenant-user',
   received_at: iso(3600), delivery_date: '', body: 'Please quote', lines, quote, attachments: [], comments: [],
@@ -28,7 +29,7 @@ const rfq = () => ({id: 'rfq1', number: 'RFQ-1', subject: 'Mapei Office', status
     {job_id: 'j1', type: 'stage_completed', node: 'intake', detail: {employee: 'Maya', summary: 'Read the enquiry from Mapei; imported 2 of 2 attachments', duration_ms: 4200, attempts: 1}, at: iso(880)},
     {job_id: 'j1', type: 'retry', node: 'matching', detail: {monitor: 'Iris', reason: 'None of the 2 lines matched', attempt: 1}, at: iso(30)},
     {job_id: 'j1', type: 'stage_started', node: 'matching', detail: {label: 'Match the items to catalogue products', employee: 'Leo', attempt: 2}, at: iso(20)}]});
-const bootstrap = () => ({user: {id: 'tenant-user', tenant_id: 'tenant-workspace', name: role === 'sales_manager' ? 'Mona Manager' : 'Eli Exec', email: 'owner@example.com', role},
+const bootstrap = () => ({features:{quotation_send_queue:queueFeature},user: {id: 'tenant-user', tenant_id: 'tenant-workspace', name: role === 'sales_manager' ? 'Mona Manager' : 'Eli Exec', email: 'owner@example.com', role},
   workspace: {id: 'tenant-workspace', name: 'Libero', sample: false, onboarded: true}, version: 1, settings: {automation: true, company: 'Libero', payment_terms: '50% advance', warranty: '5 years'},
   rfqs: [{id: 'rfq1', number: 'RFQ-1', status: 'needs_review', customer: 'Mapei', subject: 'Mapei Office'}], products, customers: [], team: [], jobs: [], mailboxes: [], employees: [{id: 'e1', name: 'Maya'}, {id: 'e2', name: 'Leo'}, {id: 'e3', name: 'Iris'}], employee_runs: [], integrations: {}, requirements: []});
 const server = http.createServer((req, res) => {
@@ -50,6 +51,9 @@ const server = http.createServer((req, res) => {
       const p = url.pathname.replace(/^.*\/sales/, '');
       if (p === '/bootstrap') return route.fulfill({headers, json: {data: bootstrap()}});
       if (p === '/rfqs/rfq1') return route.fulfill({headers, json: {data: rfq()}});
+      if (p === '/rfqs/rfq1/pdf') return route.fulfill({headers,contentType:'application/pdf',body:'%PDF-1.4\n%%EOF'});
+      if (p === '/rfqs/rfq1/submit' && req.method() === 'POST') {decisions.push({path:p});quote={...quote,status:'awaiting_approval'};return route.fulfill({headers,json:{data:{ok:true}}});}
+      if (p === '/rfqs/rfq1/approve-and-queue' && req.method() === 'POST') {decisions.push({path:p,body:JSON.parse(req.postData())});quote={...quote,status:'approved'};return route.fulfill({headers,json:{data:{message:'Approved and scheduled'}}});}
       const edit = p.match(/^\/rfqs\/rfq1\/quote\/lines\/(l\d)$/);
       if (edit && req.method() === 'PATCH') {
         const body = JSON.parse(req.postData()); patches.push({line: edit[1], ...body});
@@ -125,6 +129,43 @@ const server = http.createServer((req, res) => {
     await page.locator('.quote-table').waitFor();
     assert.equal(await page.locator('.quote-editor').count(), 0);
     assert.equal(await page.getByLabel('Quantity for line 1').count(), 0);
+    // The quotation view has an explicit, manual edit and save flow.
+    lines=lines.map(l=>({...l,review:'approved'}));quote=quoteOf(lines);role='sales_manager';
+    await page.goto(base + '/#/quotations/rfq1');await page.reload();
+    assert.equal(await page.getByLabel('Quantity for line 1').count(),0);
+    await page.getByRole('button',{name:'Edit quotation'}).click();
+    const manualQty=page.getByLabel('Quantity for line 1'),manualPrice=page.getByLabel(/Unit price for line 1/);
+    const beforeManual=patches.length;
+    await manualQty.fill('');await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByText('Quantity must be more than zero.').waitFor();assert.equal(patches.length,beforeManual);
+    await manualQty.fill('16');await manualPrice.fill('475');
+    await page.getByLabel('Description for line 2').fill('Updated desk for the customer');
+    assert.equal(patches.length,beforeManual,'manual editing must not save on blur');
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await page.getByRole('button',{name:'Edit quotation'}).waitFor();
+    assert.deepEqual(patches.slice(beforeManual),[{line:'l1',quantity:16,unit_price:47500},{line:'l2',description:'Updated desk for the customer'}]);
+    assert.equal(await page.getByLabel('Quantity for line 1').count(),0);
+    await page.getByRole('button',{name:'Charges & validity'}).click();
+    assert.equal(await page.getByLabel(/Delivery charge/).inputValue(),'0');
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    // The dedicated quotation route uses explicit role-based approval actions.
+    queueFeature=true;role='sales_executive';lines=lines.map(l=>({...l,review:'approved'}));quote=quoteOf(lines);
+    await page.goto(base + '/#/quotations/rfq1');
+    await page.reload();
+    await page.getByRole('button',{name:'Send for approval'}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Send for approval'}).click();
+    await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+    assert.equal(decisions.at(-1).path,'/rfqs/rfq1/submit');
+    role='sales_manager';await page.reload();
+    await page.getByRole('button',{name:'Approve quotation'}).click();
+    await page.getByLabel('I reviewed the quotation and its recipient.').check();
+    await page.getByLabel('Schedule for later').check();
+    const future=new Date(Date.now()+86400000);future.setMinutes(future.getMinutes()-future.getTimezoneOffset());
+    await page.locator('input[type="datetime-local"]').fill(future.toISOString().slice(0,16));
+    await page.getByRole('button',{name:'Approve & schedule'}).click();
+    await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+    assert.equal(decisions.at(-1).path,'/rfqs/rfq1/approve-and-queue');
+    assert.ok(decisions.at(-1).body.scheduled_for.endsWith('Z'));
     assert.deepEqual(errors, []);
     console.log('PASS: live feed (working stage, results, retries, people), in-place quote editing with live totals, save on Enter/blur, Escape, product swap, manager-only prices with reset, read-only once submitted.');
   } finally {

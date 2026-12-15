@@ -1,4 +1,4 @@
-import React,{useMemo,useRef,useState} from 'react';
+import React,{forwardRef,useImperativeHandle,useMemo,useRef,useState} from 'react';
 import {Loader2,PenLine,RotateCcw} from 'lucide-react';
 import {api,currency,currencyCode} from './api';
 import {useApp} from './components';
@@ -12,16 +12,18 @@ import {useApp} from './components';
  * product a person chose.
  */
 
-type Draft={product_id?:string;product_text?:string;description?:string;quantity?:string;unit_price?:string;discount?:string};
+type Draft={product_id?:string;product_text?:string;description?:string;quantity?:string;unit_price?:string;reset_price?:boolean;discount?:string};
 const toMinor=(major:string)=>Math.round(Number(major)*100);
 const toMajor=(minor:number|null|undefined)=>minor===null||minor===undefined?'':String(Math.round(minor)/100);
 const productLabel=(p:any)=>p?`${p.sku} — ${p.name}`:'';
 
-export default function QuoteEditor({rfqId,quote,canPrice,onSaved}:{rfqId:string;quote:any;canPrice:boolean;onSaved:(quote:any)=>void}){
+export type QuoteEditorHandle={saveAll:()=>Promise<boolean>};
+const QuoteEditor=forwardRef<QuoteEditorHandle,{rfqId:string;quote:any;canPrice:boolean;onSaved:(quote:any)=>void;onBusyChange?:(busy:boolean)=>void;manual?:boolean}>(function QuoteEditor({rfqId,quote,canPrice,onSaved,onBusyChange,manual=false},ref){
   const {data,toast}=useApp();
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
   const [saving,setSaving]=useState<Record<string,boolean>>({});
   const queue=useRef<Promise<unknown>>(Promise.resolve());
+  const pending=useRef(0);
   // Escape leaves the field without saving; the blur that follows must not save the old typing.
   const cancelled=useRef<string|null>(null);
   const products=data.products;
@@ -52,7 +54,8 @@ export default function QuoteEditor({rfqId,quote,canPrice,onSaved}:{rfqId:string
     if(d.description!==undefined&&d.description.trim()!==line.description)out.description=d.description.trim();
     if(d.quantity!==undefined&&d.quantity!==''&&Number(d.quantity)!==line.quantity)out.quantity=Number(d.quantity);
     if(d.discount!==undefined&&d.discount!==''&&Math.round(Number(d.discount)*100)!==(line.discount||0))out.discount=Math.round(Number(d.discount)*100);
-    if(d.unit_price!==undefined&&d.unit_price!==''&&toMinor(d.unit_price)!==line.price)out.unit_price=toMinor(d.unit_price);
+    if(d.reset_price)out.unit_price=null;
+    else if(d.unit_price!==undefined&&d.unit_price!==''&&toMinor(d.unit_price)!==line.price)out.unit_price=toMinor(d.unit_price);
     return out;
   }
   function invalid(body:Record<string,any>){
@@ -68,12 +71,39 @@ export default function QuoteEditor({rfqId,quote,canPrice,onSaved}:{rfqId:string
     if(!Object.keys(body).length){setDrafts(d=>{const n={...d};delete n[line.id];return n});return}
     const problem=invalid(body);if(problem){toast(problem,true);return}
     setSaving(s=>({...s,[line.id]:true}));
+    pending.current++;onBusyChange?.(true);
     queue.current=queue.current.then(async()=>{
       try{const result=await api<{quote:any;changed:string[]}>(`/rfqs/${rfqId}/quote/lines/${line.id}`,body,'PATCH');setDrafts(d=>{const n={...d};delete n[line.id];return n});onSaved(result.quote)}
       catch(e:any){toast(e.message,true)}
-      finally{setSaving(s=>({...s,[line.id]:false}))}
+      finally{setSaving(s=>({...s,[line.id]:false}));pending.current--;if(!pending.current)onBusyChange?.(false)}
     });
   }
+  useImperativeHandle(ref,()=>({async saveAll(){
+    const edits:{line:any;body:Record<string,any>}[]=[];
+    for(const line of lines){
+      const d=drafts[line.id]||{};
+      if(d.product_text!==undefined&&!byLabel.get(d.product_text)){toast('Choose a product from the catalogue.',true);return false}
+      if(d.quantity!==undefined&&d.quantity.trim()===''){toast('Quantity must be more than zero.',true);return false}
+      if(d.discount!==undefined&&d.discount.trim()===''){toast('Enter a discount between 0 and 100%.',true);return false}
+      if(d.unit_price!==undefined&&d.unit_price.trim()===''){toast('Enter a valid unit price.',true);return false}
+      const body=changes(line),problem=invalid(body);
+      if(problem){toast(problem,true);return false}
+      if(Object.keys(body).length)edits.push({line,body});
+    }
+    if(!edits.length)return true;
+    onBusyChange?.(true);
+    try{
+      for(const {line,body} of edits){
+        setSaving(s=>({...s,[line.id]:true}));
+        try{
+          const result=await api<{quote:any}>(`/rfqs/${rfqId}/quote/lines/${line.id}`,body,'PATCH');
+          setDrafts(d=>{const n={...d};delete n[line.id];return n});onSaved(result.quote);
+        }finally{setSaving(s=>({...s,[line.id]:false}))}
+      }
+      return true;
+    }catch(e:any){toast(e.message||'Could not save the quotation. Please retry.',true);return false}
+    finally{onBusyChange?.(false)}
+  }}));
   const onKey=(line:any)=>(e:React.KeyboardEvent<HTMLInputElement|HTMLTextAreaElement>)=>{
     if(e.key==='Enter'&&!(e.target instanceof HTMLTextAreaElement&&e.shiftKey)){e.preventDefault();(e.target as HTMLElement).blur()}
     if(e.key==='Escape'){cancelled.current=line.id;setDrafts(d=>{const n={...d};delete n[line.id];return n});(e.target as HTMLElement).blur()}
@@ -86,20 +116,21 @@ export default function QuoteEditor({rfqId,quote,canPrice,onSaved}:{rfqId:string
         <td>
           <input className="quote-input quote-product" list={listId} aria-label={`Product for line ${i+1}`} value={d.product_text??productLabel(product)} placeholder="Choose a product"
             onChange={e=>{const match=byLabel.get(e.target.value);set(line.id,{product_text:e.target.value,...(match?{product_id:match.id}:{})})}}
-            onBlur={()=>{if(d.product_text!==undefined&&!byLabel.get(d.product_text)){set(line.id,{product_text:undefined,product_id:undefined});return}save(line)}} onKeyDown={onKey(line)}/>
-          <textarea className="quote-input quote-description" rows={Math.min(4,Math.max(1,Math.ceil(((d.description??line.description)||'').length/60)))} aria-label={`Description for line ${i+1}`} value={d.description??line.description} onChange={e=>set(line.id,{description:e.target.value})} onBlur={()=>save(line)} onKeyDown={onKey(line)}/>
+            onBlur={()=>{if(manual)return;if(d.product_text!==undefined&&!byLabel.get(d.product_text)){set(line.id,{product_text:undefined,product_id:undefined});return}save(line)}} onKeyDown={onKey(line)}/>
+          <textarea className="quote-input quote-description" rows={Math.min(4,Math.max(1,Math.ceil(((d.description??line.description)||'').length/60)))} aria-label={`Description for line ${i+1}`} value={d.description??line.description} onChange={e=>set(line.id,{description:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/>
           {line.edited_by&&<span className="quote-edited" title={'Changed by people: '+(line.edited_fields||[]).join(', ')}><PenLine size={11}/>Edited by {line.edited_by}</span>}
         </td>
-        <td><input className="quote-input quote-number" type="number" min="1" step="any" aria-label={`Quantity for line ${i+1}`} value={d.quantity??String(line.quantity)} onChange={e=>set(line.id,{quantity:e.target.value})} onBlur={()=>save(line)} onKeyDown={onKey(line)}/></td>
-        <td className="align-right">{canPrice?<span className="quote-price"><input className="quote-input quote-number" type="number" min="0" step="0.01" aria-label={`Unit price for line ${i+1} in ${currencyCode()}`} value={d.unit_price??toMajor(now.price)} onChange={e=>set(line.id,{unit_price:e.target.value})} onBlur={()=>save(line)} onKeyDown={onKey(line)}/>
-          {overridden&&!d.product_id&&<button type="button" className="quote-reset" title={'Back to the catalogue price'+(line.catalogue_price!==null?` (${currency(line.catalogue_price)})`:'')} aria-label={`Use catalogue price for line ${i+1}`} onClick={()=>save(line,{unit_price:null})}><RotateCcw size={12}/></button>}</span>
+        <td><input className="quote-input quote-number" type="number" min="1" step="any" aria-label={`Quantity for line ${i+1}`} value={d.quantity??String(line.quantity)} onChange={e=>set(line.id,{quantity:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/></td>
+        <td className="align-right">{canPrice?<span className="quote-price"><input className="quote-input quote-number" type="number" min="0" step="0.01" aria-label={`Unit price for line ${i+1} in ${currencyCode()}`} value={d.unit_price??toMajor(now.price)} onChange={e=>set(line.id,{unit_price:e.target.value,reset_price:false})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/>
+          {overridden&&!d.product_id&&<button type="button" className="quote-reset" title={'Back to the catalogue price'+(line.catalogue_price!==null?` (${currency(line.catalogue_price)})`:'')} aria-label={`Use catalogue price for line ${i+1}`} onClick={()=>manual?set(line.id,{unit_price:toMajor(line.catalogue_price),reset_price:true}):save(line,{unit_price:null})}><RotateCcw size={12}/></button>}</span>
           :<span title="Only managers can change unit prices">{currency(now.price)}</span>}</td>
-        <td className="align-right"><input className="quote-input quote-number quote-discount" type="number" min="0" max="100" step="0.5" aria-label={`Discount for line ${i+1} in percent`} value={d.discount??String((line.discount||0)/100)} onChange={e=>set(line.id,{discount:e.target.value})} onBlur={()=>save(line)} onKeyDown={onKey(line)}/></td>
+        <td className="align-right"><input className="quote-input quote-number quote-discount" type="number" min="0" max="100" step="0.5" aria-label={`Discount for line ${i+1} in percent`} value={d.discount??String((line.discount||0)/100)} onChange={e=>set(line.id,{discount:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/></td>
         <td className="align-right money">{saving[line.id]&&<Loader2 size={12} className="spin"/>} {currency(now.total)}</td>
       </tr>})}</tbody></table></div>
     <QuoteTotals rows={[['Subtotal',subtotal],['Discount',-discount],['Delivery',delivery],['Installation',installation],[`VAT (${vatBps/100}%)`,vat]]} total={net+vat}/>
   </>;
-}
+});
+export default QuoteEditor;
 
 export function QuoteTotals({rows,total}:{rows:[string,number][];total:number}){
   const {data}=useApp();

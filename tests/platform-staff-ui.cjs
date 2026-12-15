@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../dist');
+const user={id:'111111111111111111111111',tenant_id:'111111111111111111111111',name:'Owner',email:'owner@example.test',role:'administrator'};
+const bootstrap={user,workspace:{id:user.tenant_id,name:'Workspace',onboarded:true},version:1,settings:{automation:true},rfqs:[],products:[],customers:[],team:[{...user,platform_role:'tenant'}],jobs:[],employees:[],employee_runs:[],mailboxes:[],integrations:{},requirements:[]};
+const departments=[{id:'333333333333333333333333',name:'Sales',description:'Sales team'}],designations=[{id:'444444444444444444444444',name:'Manager',description:'Manager',department:{id:'333333333333333333333333',name:'Sales'}}],created=[];
+const server=http.createServer((req,res)=>{const f=path.join(root,req.url.startsWith('/assets/')?req.url:'index.html');res.setHeader('Content-Type',f.endsWith('.css')?'text/css':f.endsWith('.js')?'application/javascript':'text/html');try{res.end(fs.readFileSync(f))}catch{res.statusCode=404;res.end()}});
+(async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}}),seen=[];
+ await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'staff-test-token',refreshToken:'test'})));
+ await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});if(['/staff','/departments','/designations','/tenants'].some(x=>p.endsWith(x)))seen.push({path:p,authorization:req.headers().authorization});let data=bootstrap;if(p.endsWith('/staff'))data={staff:[{user:{id:'222222222222222222222222',fullName:'Priya Sharma',email:'priya@example.test',isActive:true},permission:{role_name:'Sales Lead',permissions:['module:dashboard']}}]};else if(p.endsWith('/departments')){if(req.method()==='POST'){const value={id:'d'+departments.length,...JSON.parse(req.postData())};departments.push(value);created.push(value.name);data={department:value}}else data={departments}}else if(p.endsWith('/designations')){if(req.method()==='POST'){const value={id:'t'+designations.length,...JSON.parse(req.postData())};designations.push(value);created.push(value.name);data={designation:value}}else data={designations}}else if(p.endsWith('/tenants'))data={subTenants:[]};else if(p.endsWith('/changes'))data={version:1,changed:false};return route.fulfill({headers,json:{data}})});
+ await page.goto(`http://127.0.0.1:${server.address().port}/#/team`);
+ await page.getByRole('heading',{name:'Departments & Staff'}).waitFor();
+ await page.getByRole('button',{name:'Add suggested departments & designations'}).click();
+ await page.getByText(/three suggested designations are ready/).waitFor();
+ assert.deepEqual(created,['Operations','Sales Executive','Sales Manager','Operations Coordinator']);
+ await page.getByRole('button',{name:'Add suggested departments & designations'}).click();
+ await page.getByText(/three suggested designations are ready/).waitFor();
+ assert.equal(created.length,4,'retry must reuse existing catalogue entries');
+ await page.getByRole('button',{name:'Staff',exact:true}).click();
+ await page.getByText('Priya Sharma',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Add Staff',exact:true}).first().click();
+ await page.getByRole('heading',{name:'Add staff member'}).waitFor();
+ assert.ok(seen.some(x=>x.path.endsWith('/staff')&&x.authorization==='Bearer staff-test-token'));
+ assert.ok(seen.some(x=>x.path.endsWith('/departments')));assert.ok(seen.some(x=>x.path.endsWith('/designations')));
+ console.log('PASS: the dashboard staff module loads platform staff, departments and designations using the CRM session.');
+}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});

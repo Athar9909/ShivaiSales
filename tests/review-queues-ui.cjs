@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../dist'),user={id:'u1',name:'Owner',email:'owner@example.test',role:'administrator'};
+const make=(id,status,workflow,extra={})=>({id,number:id,customer:'Customer '+id,contact:'Contact',subject:'Enquiry '+id,status,workflow_status:workflow,owner:'Owner',owner_id:'u1',received_at:'2026-12-13T00:00:00Z',pending_lines:0,line_count:1,quote_id:null,quote_status:null,...extra});
+const rfqs=[make('RFQ-A','needs_review','awaiting_review',{pending_lines:1}),make('RFQ-B','needs_review','needs_attention'),make('RFQ-C','needs_review','completed',{quote_id:'q1',quote_status:'draft'}),make('RFQ-D','processing','running'),make('RFQ-E','ready_to_send','completed',{quote_id:'q2',quote_status:'approved'})];
+const bootstrap={user,workspace:{id:'w1',name:'Workspace',onboarded:true},version:1,features:{rfq_review_checkpoint:true,quotation_send_queue:true},settings:{automation:true},rfqs,products:[],customers:[],team:[user],jobs:[],employees:[],employee_runs:[],mailboxes:[],integrations:{},requirements:[]};
+const server=http.createServer((req,res)=>{const f=path.join(root,req.url.startsWith('/assets/')?req.url:'index.html');res.setHeader('Content-Type',f.endsWith('.css')?'text/css':f.endsWith('.js')?'application/javascript':'text/html');try{res.end(fs.readFileSync(f))}catch{res.statusCode=404;res.end()}});
+(async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test'})));
+ await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});return route.fulfill({headers,json:{data:p.endsWith('/changes')?{version:1,changed:false}:bootstrap}})});
+ await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs`);
+ await page.getByRole('tab',{name:/Needs attention/}).click();
+ assert.equal(await page.getByRole('row').filter({hasText:'RFQ-A'}).count(),1);assert.equal(await page.getByRole('row').filter({hasText:'RFQ-B'}).count(),1);assert.equal(await page.getByRole('row').filter({hasText:'RFQ-C'}).count(),0);
+ await page.getByRole('button',{name:'Notifications',exact:true}).click();await page.locator('.notification-menu').getByText('RFQ-A',{exact:true}).waitFor();await page.locator('.notification-menu').getByText('RFQ-B',{exact:true}).waitFor();
+ await page.getByRole('navigation',{name:'Quick navigation'}).getByRole('button',{name:'Quotations'}).click();
+ await page.getByRole('tab',{name:/In process/}).click();
+ assert.equal(await page.getByRole('row').filter({hasText:'RFQ-A'}).count(),1);assert.equal(await page.getByRole('row').filter({hasText:'RFQ-D'}).count(),1);assert.equal(await page.getByRole('row').filter({hasText:'RFQ-C'}).count(),0);
+ await page.getByRole('tab',{name:/Prepared/}).click();assert.equal(await page.getByRole('row').filter({hasText:'RFQ-C'}).count(),1);
+ await page.getByRole('row').filter({hasText:'RFQ-E'}).getByText('Approved, not queued',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('tab',{name:/^All/}).count(),0,'quotation list only has prepared and in-process tabs');
+ await page.getByRole('row').filter({hasText:'RFQ-C'}).click();
+ await page.waitForURL('**/#/quotations/RFQ-C');
+ console.log('PASS: RFQ attention, notification menu, and quotation prepared/in-process views.');
+}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});
