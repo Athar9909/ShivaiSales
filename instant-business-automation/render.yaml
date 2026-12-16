@@ -1,0 +1,32 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: shivaixclaude
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL          # the ShivAi tenant MongoDB (same as the ShivAi backend)
+        sync: false
+      - key: SHIVAI_API_URL        # ShivAi backend API, e.g. https://staging.nodejs.callshivai.com/api/v1
+        sync: false
+      - key: APP_SECRET
+        generateValue: true
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: ANTHROPIC_API_KEY     # optional: lets users start on your credits
+        sync: false
+      - key: PUBLIC_URL            # optional: set if you add a custom domain
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
