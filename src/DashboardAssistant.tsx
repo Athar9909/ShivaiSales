@@ -44,7 +44,11 @@ export default function DashboardAssistant(){
   }catch(e:any){if(scope.current===requestScope)setError(e.message||'I could not answer right now. Please try again.')}
   finally{if(scope.current===requestScope){setBusy(false);inFlight.current=false}}
  }
+ // Other parts of the dashboard (for example a stuck RFQ popup) can hand the assistant a request.
+ const askRef=useRef<(text:string)=>void>(()=>{});
+ useEffect(()=>{const onAsk=(e:Event)=>{const text=(e as CustomEvent).detail?.text;if(typeof text!=='string')return;window.document.querySelector('.assistant-panel,.dashboard-assistant')?.scrollIntoView({behavior:'smooth',block:'center'});askRef.current(text)};window.addEventListener('shivai:ask',onAsk);return()=>window.removeEventListener('shivai:ask',onAsk)},[]);
  function ask(raw:string){const message=raw.trim();if(!message||busy||uploading)return;setInput('');setAction(null);void run(()=>api<Reply>('/assistant/chat',{message,...(document?{document:{name:document.name,text:document.text}}:{})}),message)}
+ askRef.current=ask;
  function decide(allow:boolean){if(!action||busy)return;const chosen=action;setAction(null);void run(()=>api<Reply>(`/assistant/actions/${chosen.id}/${allow?'allow':'reject'}`,{}),allow?`Allowed: ${chosen.title}`:`Rejected: ${chosen.title}`)}
  async function openFile(file:FileRef){try{const url=await fileUrl('/assistant/files/'+file.id);globalThis.window.open(url,'_blank');globalThis.window.setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e:any){setError(e.message||'Could not open the PDF.')}}
  async function upload(file:File){if(uploading)return;const requestScope=scope.current;setUploading(true);setUploadError('');try{const form=new FormData();form.append('file',file);const result=await api<DocumentContext>('/assistant/document',form);if(scope.current===requestScope)setDocument(result)}catch(e:any){if(scope.current===requestScope)setUploadError(e.message||'Could not read this document.')}finally{if(scope.current===requestScope)setUploading(false);if(fileRef.current)fileRef.current.value=''}}

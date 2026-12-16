@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{const name=req.url.startsWith('/asset
   const text=await card.innerText();
   assert.match(text,/A connection problem on our side paused this/);
   assert.match(text,/ShivAi will try again by itself at \d\d:\d\d/);
-  assert.match(text,/Retry now/);
+  assert.match(text,/Try again now/);
   assert.match(text,/2 of 4 items have no matching product/);
   assert.doesNotMatch(text,/Orchestrator|agent runtime|CRM request|attempts/i);
   assert.equal((await card.locator('.badge').innerText()).trim(),'1','only the item that needs a person is counted');

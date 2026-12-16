@@ -1,0 +1,54 @@
+// Browser test with a mocked API: agent cards show who is working (black), who is next
+// (yellow, waiting) and where work is stuck (red sign); stuck RFQs pop up one by one.
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../dist'),user={id:'u1',name:'Sales Owner',email:'owner@example.test',role:'administrator',platform_role:'tenant'};
+const bootstrap={user,workspace:{id:'ws',name:'Workspace',onboarded:true},settings:{automation:true,currency:'AED'},rfqs:[],products:[],customers:[],team:[user],jobs:[{id:'a1',status:'running'}],mailboxes:[],employees:[],employee_runs:[],integrations:{},requirements:[]};
+const ago=new Date(Date.now()-3600e3).toISOString(),soon=new Date(Date.now()+9*60e3).toISOString();
+const emp=(id,name,title,stage,status,task)=>({id,name,title,stage,status,task,kind:'chat',color:'blue',queued_count:0,completed_today:2,completed_week:5,success_rate:null,typical_ms:null,rfq_id:null});
+const stuck=(id,number,stage,explain)=>({job_id:id,rfq_id:'r'+id,number,customer:'Athar Ahmad',subject:'Office chairs',job_status:'needs_attention',stage,attention:{issues:[explain.technical]},explain,retries:0,updated_at:ago,steps:[]});
+const help=(msg)=>({kind:'needs_you',title:'ShivAi needs your help',message:msg,next:'Open the RFQ and fix the problem. Then press “Try again”.',retry_at:null,auto_retries:0,technical:msg});
+const operations={metrics:{running:1,queued:0,completed_today:7,completed_week:20,average_ms:0},recent:[],triage:{received_today:10,requirements_today:10,filtered_today:0,awaiting_pickup:0},monitor:{employee:{name:'Vera'},checks_today:0,retries_today:0,escalated_today:3,max_attempts:3},
+  employees:[emp('e1','Maya','RFQ Intake Specialist','intake','working','Extract the requested items · RFQ-2612-1070'),emp('e2','Arjun','Product & Matching Specialist','matching','available','Ready for the next RFQ'),emp('e3','Nora','Quotation Specialist','quotation','available','Ready for the next RFQ'),emp('e4','Vera','Workflow Monitor','monitor','working','Watching 1 workflow')],
+  active:[{job_id:'a1',rfq_id:'ra1',number:'RFQ-2612-1070',customer:'Acme',subject:'Desks',status:'running',stage:'extraction',stage_label:'Extract the requested items',employee:'Maya',steps:[]}],
+  attention:[
+    stuck('s1','RFQ-2612-1061','matching',help('2 of 4 items have no matching product in your catalogue.')),
+    stuck('s2','RFQ-2612-1062','pricing',help('One product has no price.')),
+    stuck('s3','RFQ-2612-1063','intake',{kind:'system',title:'Small connection problem on our side',message:'ShivAi lost connection. This is not your mistake. Nothing is lost.',next:'',retry_at:soon,auto_retries:0,technical:'CRM request failed'}),
+  ]};
+const types={'.css':'text/css','.js':'application/javascript','.woff2':'font/woff2'};
+const server=http.createServer((req,res)=>{const name=req.url.startsWith('/assets/')?req.url:'index.html',file=path.join(root,name);res.setHeader('Content-Type',types[path.extname(file)]||'text/html');try{res.end(fs.readFileSync(file))}catch{res.statusCode=404;res.end()}});
+const shots=process.env.SHOTS;
+(async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ try{const page=await browser.newPage({viewport:{width:1440,height:1000}}),calls=[];
+  await page.addInitScript(()=>{localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test',email:'owner@example.test'}))});
+  await page.route('**/api/v1/sales/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});let data=bootstrap;
+   if(p.endsWith('/operations'))data=operations;else if(p.endsWith('/activity'))data=[];else if(p.endsWith('/changes'))data={changed:false};else if(p.endsWith('/assistant/history'))data=[];
+   else if(p.endsWith('/assistant/chat')){calls.push(req.postDataJSON().message);data={answer:'I looked at it.',steps:[],files:[],action:null}}
+   else if(p.endsWith('/retry')){calls.push(p);data={ok:true,status:'running',message:'The workflow is running again.'}}
+   return route.fulfill({headers,json:{data}})});
+  await page.goto(`http://127.0.0.1:${server.address().port}/#/today`);
+  const cards=page.locator('.reference-stage-wrap');await cards.first().waitFor();
+  // Cards: Maya works (black), Arjun is next (waiting), stuck steps carry the red sign.
+  assert.match(await cards.nth(0).locator('.reference-stage').getAttribute('class'),/working/);
+  assert.match(await cards.nth(1).locator('.reference-stage').getAttribute('class'),/waiting/,'Arjun is next in line after Maya');
+  assert.match(await cards.nth(2).locator('.reference-stage').getAttribute('class'),/problem/,'Nora has a stuck RFQ');
+  assert.equal(await page.locator('.stage-alert').count(),3,'red sign on intake, matching and quote cards');
+  // Popups: only the two that need a person, one by one. The connection problem retries by itself.
+  const dialog=page.getByRole('dialog');await dialog.waitFor();
+  if(shots)await page.screenshot({path:path.join(shots,'popup-1.png')});
+  assert.match(await dialog.innerText(),/RFQ-2612-1061 is stuck/);assert.match(await dialog.innerText(),/1 of 2/);assert.match(await dialog.innerText(),/What happened\?/);
+  await dialog.getByRole('button',{name:/Next \(1 more\)/}).click();
+  assert.match(await dialog.innerText(),/RFQ-2612-1062 is stuck/);assert.match(await dialog.innerText(),/2 of 2/);
+  await dialog.getByRole('button',{name:/Ask ShivAi to fix it/}).click();
+  await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+  await page.waitForTimeout(500);assert.match(calls.find(c=>typeof c==='string'&&c.includes('RFQ-2612-1062'))||'',/Please help me fix RFQ-2612-1062/);
+  // After a reload in the same visit, seen popups do not come back.
+  await page.reload();await cards.first().waitFor();await page.waitForTimeout(1500);assert.equal(await page.getByRole('dialog').count(),0);
+  // The red sign opens the reason again; Try again calls retry.
+  await cards.nth(0).locator('.stage-alert').click();await dialog.waitFor();assert.match(await dialog.innerText(),/RFQ-2612-1063 is stuck/);assert.match(await dialog.innerText(),/try again by itself at \d\d:\d\d/);
+  await dialog.getByRole('button',{name:/^Try again$/}).click();await page.waitForTimeout(500);assert.ok(calls.some(c=>c==='/api/v1/sales/workflows/s3/retry'));
+  if(shots){await page.getByRole('dialog').count()&&await page.keyboard.press('Escape');await page.locator('.reference-operations').screenshot({path:path.join(shots,'cards.png')})}
+  console.log('PASS: working, waiting and stuck cards; stuck RFQs pop up one by one in easy words, with Try again and Ask ShivAi.');
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
