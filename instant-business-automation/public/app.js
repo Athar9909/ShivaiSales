@@ -36,12 +36,12 @@ let me = null, es = null;
 const handlers = {};
 function connectEvents() {
   if (es) return;
-  es = new EventSource("/api/events");
+  es = new EventSource("api/events");
   for (const t of ["activity", "agent", "approval", "team", "onboarding_delta"]) es.addEventListener(t, (e) => handlers[t]?.(JSON.parse(e.data)));
 }
 
 async function boot() {
-  try { me = await api("/api/me"); } catch { me = null; }
+  try { me = await api("api/me"); } catch { me = null; }
   renderNav();
   $(".tabbar")?.remove(); $(".sticky-cta")?.remove();
   app.onclick = app.onchange = null;
@@ -53,7 +53,7 @@ async function boot() {
 function renderNav() {
   $("#nav").innerHTML = me ? `<span class="chip ${me.claude.mode === "live" ? "ok" : "warn"}"><span class="dot"></span>${me.claude.connected ? (me.claude.mode === "live" ? "Claude live" : "Demo") : "Setup"}</span>
     <button class="btn glass icon sm" id="logout" title="Log out">${ic("logout")}</button>` : "";
-  $("#logout")?.addEventListener("click", async () => { await api("/api/logout", { body: {} }); location.hash = ""; location.reload(); });
+  $("#logout")?.addEventListener("click", async () => { await api("api/logout", { body: {} }); location.hash = ""; location.reload(); });
 }
 
 function progress(i, label) {
@@ -83,7 +83,7 @@ function landing() {
   </div>`;
   $("#authf").onsubmit = async (e) => {
     e.preventDefault();
-    try { await api("/api/login", { body: Object.fromEntries(new FormData(e.target)) }); boot(); } catch (err) { toast(err.message); }
+    try { await api("api/login", { body: Object.fromEntries(new FormData(e.target)) }); boot(); } catch (err) { toast(err.message); }
   };
 }
 
@@ -98,13 +98,13 @@ function connectClaude() {
       <button class="btn goldb block mt2" id="platform" ${me.platformKeyAvailable || me.demoAvailable ? "" : "disabled"}>Continue ${ic("arrow")}</button></section>
     <section class="tile span4"><span class="eyebrow">Using Claude Pro or Max?</span><p class="small" style="margin:6px 0 0">Claude subscriptions only work in Claude's own apps; they can't be connected to other products. ShivAiXClaude uses the Claude API, billed separately per use. Your Pro plan isn't affected.</p></section>
   </div>`;
-  $("#savekey").onclick = async () => { const b = $("#savekey"); b.disabled = true; b.textContent = "Checking…"; try { await api("/api/claude/key", { body: { apiKey: $("#key").value } }); boot(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Connect"; } };
-  $("#platform").onclick = async () => { try { await api("/api/claude/platform", { body: {} }); boot(); } catch (e) { toast(e.message); } };
+  $("#savekey").onclick = async () => { const b = $("#savekey"); b.disabled = true; b.textContent = "Checking…"; try { await api("api/claude/key", { body: { apiKey: $("#key").value } }); boot(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Connect"; } };
+  $("#platform").onclick = async () => { try { await api("api/claude/platform", { body: {} }); boot(); } catch (e) { toast(e.message); } };
 }
 
 // ---------------- Onboarding chat ----------------
 async function onboarding() {
-  let state = await api("/api/onboarding");
+  let state = await api("api/onboarding");
   app.innerHTML = `${progress(2, "Tell us about your business")}<div class="summary" id="summary"></div><div class="chatwrap">
     <section class="tile chat"><div class="msgs" id="msgs"></div>
       <form class="composer" id="cf"><textarea id="ct" rows="1" placeholder="Message…"></textarea><button class="btn" aria-label="Send">${ic("send")}</button></form></section>
@@ -135,7 +135,7 @@ async function onboarding() {
     $("#ct").value = ""; state.transcript.push({ role: "user", text }); draw();
     const t = document.createElement("div"); t.className = "msg assistant typing"; t.textContent = "Typing…"; $("#msgs").appendChild(t);
     $("#cf button").disabled = true;
-    try { state = await api("/api/onboarding/message", { body: { text } }); } catch (err) { toast(err.message); }
+    try { state = await api("api/onboarding/message", { body: { text } }); } catch (err) { toast(err.message); }
     live = null; $("#cf button").disabled = false; draw();
   };
 }
@@ -145,9 +145,9 @@ async function connectStep() {
   $(".tabbar")?.remove(); $$(".sticky-cta").forEach((e) => e.remove());
   const err = new URLSearchParams(location.hash.split("?")[1] || "").get("error");
   if (err) toast("Connection failed: " + err);
-  const [{ integrations, policies, guarded }, ob] = await Promise.all([api("/api/integrations"), api("/api/onboarding")]);
+  const [{ integrations, policies, guarded }, ob] = await Promise.all([api("api/integrations"), api("api/onboarding")]);
   const started = me.step === "dashboard";
-  const auto = (await api("/api/dashboard").catch(() => ({ autopilot: { enabled: true, everyHours: 24 } }))).autopilot || { enabled: true, everyHours: 24 };
+  const auto = (await api("api/dashboard").catch(() => ({ autopilot: { enabled: true, everyHours: 24 } }))).autopilot || { enabled: true, everyHours: 24 };
   app.innerHTML = `${started ? `<div class="stephead"><span class="eyebrow">Settings</span></div>` : progress(3, "Accounts & permissions")}
   <h2>Connect your channels</h2><p class="muted small">Highlighted ones are what your team asked for.</p>
   <div class="bento mt">${integrations.map((i) => `<section class="tile integ ${i.requested && !i.connected ? "req" : ""}">
@@ -169,19 +169,19 @@ async function connectStep() {
   let autopilot = { enabled: auto.enabled, everyHours: auto.everyHours || 24 };
   const drawTeam = () => $("#team").innerHTML = team.map((a, i) => `<div class="tile member span2" style="background:rgba(255,255,255,.6)"><div class="row">${avatar(a)}<input value="${esc(a.name)}" data-name="${i}" placeholder="Name" /><button class="btn danger icon" data-rm="${i}" title="Remove">×</button></div><span class="xs muted">${esc(a.title || a.role)}</span><textarea data-mis="${i}" rows="2" placeholder="Mission">${esc(a.mission || "")}</textarea></div>`).join("");
   drawTeam();
-  const saveTeam = async () => { team = (await api("/api/team", { method: "PUT", body: { agents: team } })).team; drawTeam(); };
+  const saveTeam = async () => { team = (await api("api/team", { method: "PUT", body: { agents: team } })).team; drawTeam(); };
   const click = async (e) => {
     const t = e.target.closest("button"); if (!t) return;
     const d = t.dataset;
     try {
-      if (d.con) { t.disabled = true; const r = await api(`/api/integrations/${d.con}/connect`, { body: {} }); if (r.redirect) location.href = r.redirect; else connectStep(); }
-      if (d.dis) { await api(`/api/integrations/${d.dis}`, { method: "DELETE" }); connectStep(); }
+      if (d.con) { t.disabled = true; const r = await api(`api/integrations/${d.con}/connect`, { body: {} }); if (r.redirect) location.href = r.redirect; else connectStep(); }
+      if (d.dis) { await api(`api/integrations/${d.dis}`, { method: "DELETE" }); connectStep(); }
       if (d.rm !== undefined) { team.splice(+d.rm, 1); await saveTeam(); }
-      if (d.v) { const k = t.parentElement.dataset.pol; await api("/api/policies", { method: "PUT", body: { [k]: d.v } }); $$("button", t.parentElement).forEach((b) => b.classList.toggle("on", b === t)); toast("Saved"); }
-      if (d.a !== undefined) { autopilot = { enabled: d.a !== "0", everyHours: +d.a || 24 }; $$("#autoseg button").forEach((b) => b.classList.toggle("on", b === t)); if (started) await api("/api/autopilot", { method: "PUT", body: autopilot }); }
+      if (d.v) { const k = t.parentElement.dataset.pol; await api("api/policies", { method: "PUT", body: { [k]: d.v } }); $$("button", t.parentElement).forEach((b) => b.classList.toggle("on", b === t)); toast("Saved"); }
+      if (d.a !== undefined) { autopilot = { enabled: d.a !== "0", everyHours: +d.a || 24 }; $$("#autoseg button").forEach((b) => b.classList.toggle("on", b === t)); if (started) await api("api/autopilot", { method: "PUT", body: autopilot }); }
       if (t.id === "add") { team.push({ role: $("#addrole").value, name: "" }); await saveTeam(); }
       if (t.id === "back") { location.hash = ""; boot(); }
-      if (t.id === "start") { t.disabled = true; await api("/api/team/start", { body: { autopilot: autopilot.enabled, everyHours: autopilot.everyHours } }); location.hash = ""; boot(); }
+      if (t.id === "start") { t.disabled = true; await api("api/team/start", { body: { autopilot: autopilot.enabled, everyHours: autopilot.everyHours } }); location.hash = ""; boot(); }
     } catch (err) { toast(err.message); t.disabled = false; }
   };
   app.onclick = click; $(".sticky-cta").onclick = click;
@@ -196,7 +196,7 @@ async function connectStep() {
 let tab = "home";
 async function dashboard() {
   $$(".sticky-cta").forEach((e) => e.remove());
-  const d = await api("/api/dashboard");
+  const d = await api("api/dashboard");
   const pending = d.approvals.filter((a) => a.status === "pending");
   const published = d.content.filter((c) => /published/.test(c.status)).length;
   const working = d.team.filter((a) => a.status === "working");
@@ -230,13 +230,13 @@ async function dashboard() {
     .map(([k, i, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${ic(i)}${l}${k === "inbox" && pending.length ? `<span class="badge">${pending.length}</span>` : ""}</button>`).join("");
   $$(".tabbar button").forEach((b) => b.onclick = () => { tab = b.dataset.tab; window.scrollTo(0, 0); dashboard(); });
   $$("[data-go]").forEach((t) => t.onclick = () => { tab = t.dataset.go; dashboard(); });
-  $("#runf") && ($("#runf").onsubmit = async (e) => { e.preventDefault(); try { await api("/api/team/run", { body: { directive: $("#directive").value } }); toast("Session started"); } catch (err) { toast(err.message); } });
+  $("#runf") && ($("#runf").onsubmit = async (e) => { e.preventDefault(); try { await api("api/team/run", { body: { directive: $("#directive").value } }); toast("Session started"); } catch (err) { toast(err.message); } });
   $("#settings") && ($("#settings").onclick = () => connectStep());
-  $$("form[data-agent]").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const t = f.t.value.trim(); if (!t) return; f.t.value = ""; try { await api(`/api/agents/${f.dataset.agent}/message`, { body: { text: t } }); toast("Sent"); } catch (err) { toast(err.message); } });
+  $$("form[data-agent]").forEach((f) => f.onsubmit = async (e) => { e.preventDefault(); const t = f.t.value.trim(); if (!t) return; f.t.value = ""; try { await api(`api/agents/${f.dataset.agent}/message`, { body: { text: t } }); toast("Sent"); } catch (err) { toast(err.message); } });
   $$("[data-decide]").forEach((b) => b.onclick = async () => {
     const card = b.closest(".appr"); b.disabled = true;
     try {
-      const r = await api(`/api/approvals/${card.dataset.id}`, { body: { decision: b.dataset.decide, mediaUrl: card.querySelector("[name=media]")?.value, feedback: card.querySelector("[name=fb]")?.value } });
+      const r = await api(`api/approvals/${card.dataset.id}`, { body: { decision: b.dataset.decide, mediaUrl: card.querySelector("[name=media]")?.value, feedback: card.querySelector("[name=fb]")?.value } });
       toast(r.status === "executed" ? (r.result.message || "Done") : r.status === "failed" ? "Failed: " + r.result.error : "Declined");
     } catch (e) { toast(e.message); }
     dashboard();
@@ -248,7 +248,7 @@ function feed(items, nameOf) {
 }
 function contentPreview(c) {
   if (!c) return "";
-  const img = c.platform === "instagram" && c.format !== "reel" ? `<img class="media" src="/media/${c.id}.png" alt="Post preview" loading="lazy" />` : "";
+  const img = c.platform === "instagram" && c.format !== "reel" ? `<img class="media" src="media/${c.id}.png" alt="Post preview" loading="lazy" />` : "";
   const reel = c.reel_script ? `<div class="tile" style="padding:12px;background:rgba(22,32,26,.04);box-shadow:none"><div class="row small"><b>${ic("film")}</b><b>${esc(c.reel_script.hook)}</b></div>${(c.reel_script.scenes || []).map((s, i) => `<div class="scene"><b>${i + 1}</b><div>${esc(s.visual)}${s.on_screen_text ? `<div class="xs muted">Text: ${esc(s.on_screen_text)}</div>` : ""}${s.voiceover ? `<div class="xs muted">VO: ${esc(s.voiceover)}</div>` : ""}</div><span class="spacer"></span>${s.seconds ? `<span class="xs muted">${s.seconds}s</span>` : ""}</div>`).join("")}${c.reel_script.audio ? `<div class="xs muted mt">Audio: ${esc(c.reel_script.audio)}</div>` : ""}</div>` : "";
   return `${img}${reel}<pre>${esc(c.caption || "")}${c.hashtags?.length ? "\n\n" + esc(c.hashtags.map((h) => "#" + h.replace(/^#/, "")).join(" ")) : ""}</pre>${c.media_brief ? `<div class="xs muted">Shot idea: ${esc(c.media_brief)}</div>` : ""}`;
 }
@@ -272,6 +272,6 @@ let rt;
 const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { if (me?.step === "dashboard" && $(".tabbar") && !document.activeElement?.matches("input,textarea")) dashboard(); }, 600); };
 handlers.activity = handlers.agent = handlers.approval = handlers.team = refresh;
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 window.addEventListener("hashchange", () => { if (location.hash.startsWith("#connect")) boot(); });
 boot();

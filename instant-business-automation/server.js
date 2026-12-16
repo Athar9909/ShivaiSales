@@ -46,6 +46,9 @@ const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).ca
   res.status(status).json({ error: e.message });
 });
 
+/** Where people open the app (PUBLIC_URL), so redirects work behind a proxy sub-path too. */
+const APP_URL = () => (process.env.PUBLIC_URL || "").replace(/\/+$/, "");
+
 function step(ws) {
   if (!ws.claude.connected) return "claude";
   if (!ws.onboarding.completed) return "onboarding";
@@ -171,9 +174,9 @@ app.get("/oauth/:p/callback", async (req, res) => {
     if (req.query.error) throw new Error(String(req.query.error_description || req.query.error));
     const ws = await finishOAuth(req.params.p, String(req.query.code), String(req.query.state));
     log(ws, { type: "integration", text: `Connected ${req.params.p} (${ws.integrations[req.params.p].account})` });
-    res.redirect("/#connect");
+    res.redirect(`${APP_URL()}/#connect`);
   } catch (e) {
-    res.redirect(`/#connect?error=${encodeURIComponent(e.message)}`);
+    res.redirect(`${APP_URL()}/#connect?error=${encodeURIComponent(e.message)}`);
   }
 });
 
