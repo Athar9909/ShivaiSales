@@ -38,7 +38,6 @@ function auth(req, res, next) {
   req.user = user;
   req.ws = db.workspaces[user.workspaceId];
   if (!req.ws) return res.status(401).json({ error: "Please log in" });
-  usePlatformClaude(req.ws);
   next();
 }
 const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => {
@@ -46,14 +45,6 @@ const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).ca
   const status = e instanceof Anthropic.AuthenticationError ? 401 : e instanceof Anthropic.RateLimitError ? 429 : 400;
   res.status(status).json({ error: e.message });
 });
-
-/** ShivAi's own Claude key (ANTHROPIC_API_KEY) runs every workspace, so nobody has to bring a key. */
-function usePlatformClaude(ws) {
-  if (ws.claude?.connected) return;
-  if (!process.env.ANTHROPIC_API_KEY && process.env.DEMO_MODE !== "1") return;
-  ws.claude = { connected: true, via: process.env.ANTHROPIC_API_KEY ? "platform" : "demo" };
-  save();
-}
 
 function step(ws) {
   if (!ws.claude.connected) return "claude";
