@@ -26,5 +26,6 @@ function inlineDemoAssets() {
     writeFileSync(resolve(root,'index.html'),html);
   }};
 }
+// Two pages: the Sales CRM (index.html) and the business automation app at /Shivai/cluade-auto/sales/.
 // Only SHIVAI_API_URL (plus VITE_*) reaches the browser bundle, so other SHIVAI_* server secrets never leak.
-export default defineConfig({plugins:[react(),inlineDemoAssets()],envPrefix:['VITE_','SHIVAI_API_URL'],build:{outDir:'dist'}});
+export default defineConfig({plugins:[react(),inlineDemoAssets()],envPrefix:['VITE_','SHIVAI_API_URL'],build:{outDir:'dist',rollupOptions:{input:{main:resolve('index.html'),automation:resolve('Shivai/cluade-auto/sales/index.html')}}}});

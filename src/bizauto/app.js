@@ -1,4 +1,9 @@
-// ShivAiXClaude PWA front-end (no build step). Mobile-first glossy bento UI.
+// ShivAi x Claude: the business automation screens. Served by the Sales CRM
+// frontend at /Shivai/cluade-auto/sales/ and backed by the main ShivAi API
+// (/api/v1/business-automation), signed in with the same ShivAi session.
+import { platformApi, session, SHIVAI_API } from "../api";
+import "./styles.css";
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $("#app");
@@ -25,35 +30,33 @@ const ic = (n, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24">${P[n] ||
 const avatar = (a) => `<div class="avatar av-${esc(a.role)}">${esc((a.name || a.role || "?")[0].toUpperCase())}</div>`;
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, { method: opts.method || (opts.body ? "POST" : "GET"), headers: { "Content-Type": "application/json" }, body: opts.body ? JSON.stringify(opts.body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { status: r.status });
-  return j;
+  const method = opts.method || (opts.body ? "POST" : "GET");
+  return platformApi("/business-automation/" + path.replace(/^api\//, ""), opts.body, method);
 }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), 3500); }
 
-let me = null, es = null;
+let me = null, poll = null;
 const handlers = {};
 function connectEvents() {
-  if (es) return;
-  es = new EventSource("api/events");
-  for (const t of ["activity", "agent", "approval", "team", "onboarding_delta"]) es.addEventListener(t, (e) => handlers[t]?.(JSON.parse(e.data)));
+  if (poll) return;
+  poll = setInterval(() => { if (document.visibilityState === "visible") handlers.tick?.(); }, 6000);
 }
 
 async function boot() {
-  try { me = await api("api/me"); } catch { me = null; }
+  let failure = null;
+  me = null;
+  if (session()) { try { me = await api("api/me"); } catch (e) { failure = e; } }
   renderNav();
   $(".tabbar")?.remove(); $(".sticky-cta")?.remove();
   app.onclick = app.onchange = null;
-  if (!me) return landing();
+  if (!me) return landing(failure);
   connectEvents();
   ({ claude: connectClaude, onboarding, connect: connectStep, dashboard })[me.step]();
 }
 
 function renderNav() {
   $("#nav").innerHTML = me ? `<span class="chip ${me.claude.mode === "live" ? "ok" : "warn"}"><span class="dot"></span>${me.claude.connected ? (me.claude.mode === "live" ? "Claude live" : "Demo") : "Setup"}</span>
-    <button class="btn glass icon sm" id="logout" title="Log out">${ic("logout")}</button>` : "";
-  $("#logout")?.addEventListener("click", async () => { await api("api/logout", { body: {} }); location.hash = ""; location.reload(); });
+    <a class="btn glass icon sm" href="/" title="Back to ShivAi Sales">${ic("home")}</a>` : "";
 }
 
 function progress(i, label) {
@@ -61,7 +64,8 @@ function progress(i, label) {
 }
 
 // ---------------- Landing + auth ----------------
-function landing() {
+function landing(failure) {
+  const broken = failure && failure.status !== 401;
   app.innerHTML = `<div class="bento">
     <section class="tile dark hero-tile span2 row2"><div class="orb"></div>
       <span class="eyebrow">Your company, staffed</span>
@@ -69,11 +73,9 @@ function landing() {
       <p class="muted" style="max-width:440px">Tell ShivAiXClaude about your business. Your team plans the launch, writes posts and reels, finds buyers, and asks before anything goes public.</p>
     </section>
     <section class="tile span2 row2" id="authtile">
-      <h3>Log in with your ShivAi account</h3>
-      <form id="authf">
-        <label class="f">Email</label><input name="email" type="email" required autocomplete="email" placeholder="you@company.com" />
-        <label class="f">Password</label><input name="password" type="password" required autocomplete="current-password" placeholder="Your ShivAi password" />
-        <button class="btn block mt2">Log in ${ic("arrow")}</button></form>
+      <h3>${broken ? "Your workspace didn't open" : "Sign in with your ShivAi account"}</h3>
+      <p class="small muted">${broken ? esc(failure.message) : "Use the account you use for ShivAi Sales. Your workspace and team come with it."}</p>
+      ${broken ? `<button class="btn block mt2" id="retry">Try again ${ic("arrow")}</button>` : `<a class="btn block mt2" href="/">Sign in on ShivAi Sales ${ic("arrow")}</a>`}
       <p class="xs muted mt">Powered by Claude. Nothing is posted or sent without your permission.</p>
     </section>
     <section class="tile stat"><div class="ico-tile">${ic("instagram")}</div><div><div class="big">3×</div><div class="small muted">posts a week, drafted for you</div></div></section>
@@ -81,10 +83,7 @@ function landing() {
     <section class="tile stat"><div class="ico-tile">${ic("gmail")}</div><div><div class="big">20</div><div class="small muted">buyer leads a week</div></div></section>
     <section class="tile stat"><div class="ico-tile">${ic("users")}</div><div><h3>4 teammates</h3><div class="small muted">Ops · Marketing · Content · Sales</div></div></section>
   </div>`;
-  $("#authf").onsubmit = async (e) => {
-    e.preventDefault();
-    try { await api("api/login", { body: Object.fromEntries(new FormData(e.target)) }); boot(); } catch (err) { toast(err.message); }
-  };
+  $("#retry")?.addEventListener("click", () => boot());
 }
 
 // ---------------- Connect Claude ----------------
@@ -122,6 +121,9 @@ async function onboarding() {
     $$("[data-next]").forEach((b) => b.onclick = () => boot());
   };
   draw();
+  (async () => { // a reply still being written when the page was opened
+    while (state.thinking && $("#msgs")) { await new Promise((r) => setTimeout(r, 2500)); state = await api("api/onboarding").catch(() => ({ ...state, thinking: false })); if ($("#msgs")) draw(); }
+  })();
   let live = null;
   handlers.onboarding_delta = ({ text }) => {
     $(".msg.typing")?.remove();
@@ -135,7 +137,11 @@ async function onboarding() {
     $("#ct").value = ""; state.transcript.push({ role: "user", text }); draw();
     const t = document.createElement("div"); t.className = "msg assistant typing"; t.textContent = "Typing…"; $("#msgs").appendChild(t);
     $("#cf button").disabled = true;
-    try { state = await api("api/onboarding/message", { body: { text } }); } catch (err) { toast(err.message); }
+    try {
+      state = await api("api/onboarding/message", { body: { text } });
+      for (let i = 0; state.thinking && i < 200; i++) { await new Promise((r) => setTimeout(r, 2000)); state = await api("api/onboarding"); }
+      if (state.error) toast(state.error);
+    } catch (err) { toast(err.message); }
     live = null; $("#cf button").disabled = false; draw();
   };
 }
@@ -237,7 +243,7 @@ async function dashboard() {
     const card = b.closest(".appr"); b.disabled = true;
     try {
       const r = await api(`api/approvals/${card.dataset.id}`, { body: { decision: b.dataset.decide, mediaUrl: card.querySelector("[name=media]")?.value, feedback: card.querySelector("[name=fb]")?.value } });
-      toast(r.status === "executed" ? (r.result.message || "Done") : r.status === "failed" ? "Failed: " + r.result.error : "Declined");
+      toast(r.status === "approved" ? "Allowed. Your team is doing it now." : r.status === "denied" ? "Declined" : r.status);
     } catch (e) { toast(e.message); }
     dashboard();
   });
@@ -248,7 +254,7 @@ function feed(items, nameOf) {
 }
 function contentPreview(c) {
   if (!c) return "";
-  const img = c.platform === "instagram" && c.format !== "reel" ? `<img class="media" src="media/${c.id}.png" alt="Post preview" loading="lazy" />` : "";
+  const img = c.platform === "instagram" && c.format !== "reel" ? `<img class="media" src="${SHIVAI_API}/business-automation/media/${c.id}.svg" alt="Post preview" loading="lazy" />` : "";
   const reel = c.reel_script ? `<div class="tile" style="padding:12px;background:rgba(22,32,26,.04);box-shadow:none"><div class="row small"><b>${ic("film")}</b><b>${esc(c.reel_script.hook)}</b></div>${(c.reel_script.scenes || []).map((s, i) => `<div class="scene"><b>${i + 1}</b><div>${esc(s.visual)}${s.on_screen_text ? `<div class="xs muted">Text: ${esc(s.on_screen_text)}</div>` : ""}${s.voiceover ? `<div class="xs muted">VO: ${esc(s.voiceover)}</div>` : ""}</div><span class="spacer"></span>${s.seconds ? `<span class="xs muted">${s.seconds}s</span>` : ""}</div>`).join("")}${c.reel_script.audio ? `<div class="xs muted mt">Audio: ${esc(c.reel_script.audio)}</div>` : ""}</div>` : "";
   return `${img}${reel}<pre>${esc(c.caption || "")}${c.hashtags?.length ? "\n\n" + esc(c.hashtags.map((h) => "#" + h.replace(/^#/, "")).join(" ")) : ""}</pre>${c.media_brief ? `<div class="xs muted">Shot idea: ${esc(c.media_brief)}</div>` : ""}`;
 }
@@ -262,7 +268,7 @@ function apprCard(a) {
   return `<section class="tile appr" data-id="${a.id}"><div class="row"><div class="ico-tile" style="width:34px;height:34px;border-radius:11px">${ic(icon)}</div><div><b>${esc(a.label)}</b><div class="xs muted">${esc(a.agentName)} · ${ago(a.createdAt)}</div></div></div>
     ${a.note ? `<div class="small muted">“${esc(a.note)}”</div>` : ""}
     ${c ? contentPreview(c) : `<pre><b>To</b> ${esc(a.payload.to)}\n<b>Subject</b> ${esc(a.payload.subject)}\n\n${esc(a.payload.body)}</pre>`}
-    ${a.action === "publish_instagram" ? `<input name="media" placeholder="${needsMedia ? "Video URL (MP4), required for reels" : "Use your own photo URL (optional)"}" />` : ""}
+    ${a.action === "publish_instagram" ? `<input name="media" placeholder="${needsMedia ? "Video URL (MP4), required for reels" : "Photo URL (JPEG), needed to post on Instagram"}" />` : ""}
     <input name="fb" placeholder="Feedback if you decline (optional)" />
     <div class="actions"><button class="btn sm" data-decide="allow">Allow once</button><button class="btn goldb sm" data-decide="always">Always allow</button><button class="btn danger sm deny" data-decide="deny">Decline</button></div></section>`;
 }
@@ -270,8 +276,7 @@ function apprCard(a) {
 // live refresh
 let rt;
 const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { if (me?.step === "dashboard" && $(".tabbar") && !document.activeElement?.matches("input,textarea")) dashboard(); }, 600); };
-handlers.activity = handlers.agent = handlers.approval = handlers.team = refresh;
+handlers.tick = refresh;
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 window.addEventListener("hashchange", () => { if (location.hash.startsWith("#connect")) boot(); });
 boot();
