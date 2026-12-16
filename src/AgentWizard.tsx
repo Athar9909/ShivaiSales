@@ -4,6 +4,7 @@ import {api} from './api';
 import {Button,Field,Modal,useApp} from './components';
 
 type Kind='digital'|'voice';
+export type EmployeeProposal={kind:Kind|null;use_case:string;name:string;title:string;industry:string;language:string;voice:string};
 type Goal={id:string;title:string;description:string;stage:string};
 const digitalGoals:Goal[]=[
  {id:'intake',title:'Manage enquiries',description:'Read enquiries and prepare their requirements for review.',stage:'intake'},
@@ -22,11 +23,13 @@ const voiceGoals:Goal[]=[
 const voices=[{id:'Kore',name:'Kore',detail:'Female voice',gender:'female'},{id:'Aoede',name:'Aoede',detail:'Female voice',gender:'female'},{id:'Puck',name:'Puck',detail:'Male voice',gender:'male'},{id:'Charon',name:'Charon',detail:'Male voice',gender:'male'}];
 const languages=[{id:'en-US',name:'English (US)'},{id:'en-GB',name:'English (UK)'},{id:'hi-IN',name:'Hindi'},{id:'ar-AE',name:'Arabic (UAE)'},{id:'custom',name:'Another language'}];
 
-export default function AgentWizard({close,canCreateVoice,initialUseCase=''}:{close:()=>void;canCreateVoice:boolean;initialUseCase?:string}){
+export default function AgentWizard({close,canCreateVoice,proposal}:{close:()=>void;canCreateVoice:boolean;proposal?:EmployeeProposal|null}){
  const {data,refresh}=useApp();
- const [step,setStep]=useState(0),[kind,setKind]=useState<Kind|null>(null),[goalId,setGoalId]=useState(initialUseCase?'custom':''),[customGoal,setCustomGoal]=useState(initialUseCase);
- const [company,setCompany]=useState(data.workspace.name),[industry,setIndustry]=useState('Sales'),[voice,setVoice]=useState('Kore'),[language,setLanguage]=useState('en-US'),[customLanguage,setCustomLanguage]=useState('');
- const [name,setName]=useState(''),[title,setTitle]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<{runtime:string;workflow_ready:boolean}|null>(null),[requestId]=useState(()=>crypto.randomUUID());
+ const initialKind=proposal?.kind||null,initialUseCase=proposal?.use_case||'',ready=!!initialKind&&initialUseCase.length>=10;
+ const initialLanguage=proposal?.language||'en-US',knownLanguage=languages.some(l=>l.id===initialLanguage);
+ const [step,setStep]=useState(ready?(initialKind==='voice'?5:4):0),[kind,setKind]=useState<Kind|null>(initialKind),[goalId,setGoalId]=useState(initialUseCase?'custom':''),[customGoal,setCustomGoal]=useState(initialUseCase);
+ const [company,setCompany]=useState(data.workspace.name),[industry,setIndustry]=useState(proposal?.industry||'Sales'),[voice,setVoice]=useState(voices.some(v=>v.id===proposal?.voice)?proposal!.voice:'Kore'),[language,setLanguage]=useState(knownLanguage?initialLanguage:'custom'),[customLanguage,setCustomLanguage]=useState(knownLanguage?'':initialLanguage);
+ const [name,setName]=useState(proposal?.name||(ready?'Sales Assistant':'')),[title,setTitle]=useState(proposal?.title||(ready?'Sales assistant':'')),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<{runtime:string;workflow_ready:boolean}|null>(null),[requestId]=useState(()=>crypto.randomUUID());
  const goals=kind==='voice'?voiceGoals:digitalGoals,goal=goals.find(g=>g.id===goalId);
  const useCase=goalId==='custom'?customGoal.trim():goal?.description||'';
  const languageValue=language==='custom'?customLanguage.trim():language;
