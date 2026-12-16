@@ -1,33 +1,70 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {createPortal} from 'react-dom';
-import {ArrowUp,Bot,Calculator,FilePlus2,FileText,Mail,Paperclip,ShieldCheck,UserPlus,X} from 'lucide-react';
-import {api} from './api';
+import {ArrowUp,Bot,Check,FileText,Mail,Paperclip,RotateCcw,ShieldCheck,UserPlus,Workflow,X} from 'lucide-react';
+import {api,fileUrl} from './api';
 import {useApp} from './components';
-import AssistantActions from './AssistantActions';
-import AgentWizard,{type EmployeeProposal} from './AgentWizard';
 
-type Action='email'|'agent'|'pdf'|'invoice'|'calculator';
-type Message={id:number;role:'user'|'assistant';text:string};
+type Step={tool:string;label:string;ok:boolean};
+type FileRef={id:string;title:string};
+type Message={id:number;role:'user'|'assistant';text:string;steps?:Step[];files?:FileRef[]};
 type DocumentContext={name:string;text:string;mode:string;truncated:boolean};
-const suggestions=['What needs my attention?','Help me draft a customer email','Help me plan an AI employee'];
+type Action={id:string;name:string;title:string;preview:Record<string,any>};
+type Reply={answer:string;steps?:Step[];files?:FileRef[];action?:Action|null;action_status?:string;action_error?:string};
+
+const greeting='Hi, I’m ShivAi. Ask me anything about your RFQs, customers, stock or inbox, or tell me what to get done.';
+const suggestions=['What needs my attention today?','Follow up with customers whose quotations are waiting','Create an AI employee to handle new enquiries'];
+const icons:Record<string,React.ReactNode>={send_email:<Mail size={17}/>,save_email_draft:<Mail size={17}/>,create_employee:<UserPlus size={17}/>,start_rfq_from_email:<Workflow size={17}/>,restart_rfq_workflow:<RotateCcw size={17}/>};
+
+function Details({rows}:{rows:[string,unknown][]}){return <dl className="assistant-proposal-details">{rows.filter(([,v])=>v!==undefined&&v!==null&&v!=='').map(([k,v])=><div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>}
+function Preview({action}:{action:Action}){
+ const p=action.preview;
+ if(action.name==='send_email'||action.name==='save_email_draft')return <><Details rows={[['From',p.from],['To',p.to],['Subject',p.subject],['Replying to',p.in_reply_to]]}/><pre className="assistant-proposal-text">{p.body}</pre></>;
+ if(action.name==='create_employee')return <><Details rows={[['Type',p.kind==='voice'?'Voice employee':'Digital employee'],['Name',p.name],['Role',p.title],['Voice',p.kind==='voice'?`${p.voice} · ${p.language}`:''],['Industry',p.industry]]}/><p>{p.use_case}</p></>;
+ if(action.name==='start_rfq_from_email')return <Details rows={[['From',p.from],['Subject',p.subject]]}/>;
+ if(action.name==='restart_rfq_workflow')return <Details rows={[['RFQ',p.rfq],['Subject',p.subject],['Stopped at',p.stage],['Reason',p.reason]]}/>;
+ return <Details rows={Object.entries(p)}/>;
+}
+
 export default function DashboardAssistant(){
- const {data}=useApp();const [messages,setMessages]=useState<Message[]>([{id:0,role:'assistant',text:'Hi, I am ShivAi. Ask me about your sales work, share a document, or tell me what you would like to create.'}]);
- const [input,setInput]=useState(''),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[document,setDocument]=useState<DocumentContext|null>(null),[action,setAction]=useState<Action|null>(null),[proposal,setProposal]=useState<EmployeeProposal|null>(null),[proposalAccess,setProposalAccess]=useState({employee:false,voice:false}),[uploadError,setUploadError]=useState('');
- const chatRef=useRef<HTMLDivElement>(null),fileRef=useRef<HTMLInputElement>(null),seq=useRef(0),inFlight=useRef(false),historyLoaded=useRef(false),scope=useRef('');
- useEffect(()=>{let active=true;scope.current=data.workspace.id+':'+data.user.id;inFlight.current=false;setBusy(false);setUploading(false);historyLoaded.current=false;setDocument(null);setProposal(null);setMessages([{id:0,role:'assistant',text:'Hi, I am ShivAi. Ask me about your sales work, share a document, or tell me what you would like to create.'}]);api<{question:string;answer:string}[]>('/assistant/history').then(rows=>{if(!active||historyLoaded.current)return;const loaded=rows.flatMap(row=>[{id:++seq.current,role:'user' as const,text:row.question},{id:++seq.current,role:'assistant' as const,text:row.answer}]);if(loaded.length)setMessages(loaded)}).catch(()=>{});return()=>{active=false}},[data.user.id,data.workspace.id]);
- useEffect(()=>{if(chatRef.current)chatRef.current.scrollTop=chatRef.current.scrollHeight},[messages,busy]);
- async function ask(raw:string){const message=raw.trim();if(!message||inFlight.current||uploading)return;historyLoaded.current=true;setInput('');setProposal(null);setMessages(m=>[...m,{id:++seq.current,role:'user',text:message}]);inFlight.current=true;const requestScope=scope.current;setBusy(true);let answer='';try{const result=await api<{answer:string;employee_proposal?:EmployeeProposal|null;can_create_employee?:boolean;can_create_voice?:boolean}>('/assistant/chat',{message,...(document?{document:{name:document.name,text:document.text}}:{})});answer=result.answer||'I could not prepare an answer. Please try again.';if(scope.current===requestScope){setProposal(result.employee_proposal||null);setProposalAccess({employee:result.can_create_employee===true,voice:result.can_create_voice===true})}}catch(e:any){answer=e.message||'I could not answer right now. Please try again.'}finally{if(scope.current===requestScope){setBusy(false);inFlight.current=false}}if(scope.current===requestScope)setMessages(m=>[...m,{id:++seq.current,role:'assistant',text:answer}])}
+ const {data,refresh}=useApp();
+ const [messages,setMessages]=useState<Message[]>([{id:0,role:'assistant',text:greeting}]);
+ const [input,setInput]=useState(''),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[document,setDocument]=useState<DocumentContext|null>(null),[action,setAction]=useState<Action|null>(null),[error,setError]=useState(''),[uploadError,setUploadError]=useState('');
+ const chatRef=useRef<HTMLDivElement>(null),fileRef=useRef<HTMLInputElement>(null),seq=useRef(0),inFlight=useRef(false),scope=useRef('');
+ const push=(m:Omit<Message,'id'>)=>setMessages(list=>[...list,{...m,id:++seq.current}]);
+ useEffect(()=>{let active=true;scope.current=data.workspace.id+':'+data.user.id;inFlight.current=false;setBusy(false);setDocument(null);setAction(null);setError('');setMessages([{id:0,role:'assistant',text:greeting}]);
+  api<{question:string;answer:string}[]>('/assistant/history').then(rows=>{if(!active||!rows.length)return;setMessages(m=>m.length>1?m:rows.flatMap(r=>[{id:++seq.current,role:'user' as const,text:r.question},{id:++seq.current,role:'assistant' as const,text:r.answer}]))}).catch(()=>{});
+  return()=>{active=false}},[data.user.id,data.workspace.id]);
+ useEffect(()=>{if(chatRef.current)chatRef.current.scrollTop=chatRef.current.scrollHeight},[messages,busy,action,error]);
+
+ /** Sends one request; the reply may carry steps taken, files and an action to allow. */
+ async function run(work:()=>Promise<Reply>,userText?:string){
+  if(inFlight.current)return;inFlight.current=true;const requestScope=scope.current;setBusy(true);setError('');if(userText)push({role:'user',text:userText});
+  try{const reply=await work();if(scope.current!==requestScope)return;
+   push({role:'assistant',text:reply.answer||'Done.',steps:reply.steps,files:reply.files});setAction(reply.action||null);
+   if(reply.action_status)void refresh().catch(()=>{});
+  }catch(e:any){if(scope.current===requestScope)setError(e.message||'I could not answer right now. Please try again.')}
+  finally{if(scope.current===requestScope){setBusy(false);inFlight.current=false}}
+ }
+ function ask(raw:string){const message=raw.trim();if(!message||busy||uploading)return;setInput('');setAction(null);void run(()=>api<Reply>('/assistant/chat',{message,...(document?{document:{name:document.name,text:document.text}}:{})}),message)}
+ function decide(allow:boolean){if(!action||busy)return;const chosen=action;setAction(null);void run(()=>api<Reply>(`/assistant/actions/${chosen.id}/${allow?'allow':'reject'}`,{}),allow?`Allowed: ${chosen.title}`:`Rejected: ${chosen.title}`)}
+ async function openFile(file:FileRef){try{const url=await fileUrl('/assistant/files/'+file.id);globalThis.window.open(url,'_blank');globalThis.window.setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e:any){setError(e.message||'Could not open the PDF.')}}
  async function upload(file:File){if(uploading)return;const requestScope=scope.current;setUploading(true);setUploadError('');try{const form=new FormData();form.append('file',file);const result=await api<DocumentContext>('/assistant/document',form);if(scope.current===requestScope)setDocument(result)}catch(e:any){if(scope.current===requestScope)setUploadError(e.message||'Could not read this document.')}finally{if(scope.current===requestScope)setUploading(false);if(fileRef.current)fileRef.current.value=''}}
- const policy=data.user.designation_access,allowed=(m:string)=>!policy||policy.modules.includes(m),canEdit=['administrator','sales_manager','sales_executive'].includes(data.user.role),canManage=['administrator','sales_manager'].includes(data.user.role)&&allowed('agents');
- const member=data.team.find(u=>u.id===data.user.id),owner=['tenant','sub_tenant'].includes(member?.platform_role||'');
- const actions:{key:Action;label:string;icon:React.ReactNode}[]=[...(canEdit&&allowed('inbox')?[{key:'email' as const,label:'Compose email',icon:<Mail size={14}/>}]:[]),...(canManage?[{key:'agent' as const,label:'Create employee',icon:<UserPlus size={14}/>}]:[]),{key:'pdf',label:'PDF',icon:<FilePlus2 size={14}/>},{key:'invoice',label:'Draft invoice',icon:<FileText size={14}/>},{key:'calculator',label:'Calculator',icon:<Calculator size={14}/> }];
- const lastQuestion=[...messages].reverse().find(m=>m.role==='user')?.text||'',lastAnswer=lastQuestion?([...messages].reverse().find(m=>m.role==='assistant')?.text||''):'';
- return <aside className="dashboard-assistant card" aria-label="ShivAi assistant"><div className="dashboard-assistant-head"><span className="dashboard-assistant-icon"><Bot size={21}/></span><div><h2>ShivAi assistant</h2><p><span className="status-dot"/>Your workspace assistant</p></div></div>
- <div className="dashboard-assistant-messages" ref={chatRef} role="log" aria-live="polite" aria-label="Assistant conversation">{messages.map(m=><div className={'assistant-message '+m.role} key={m.id}>{m.role==='assistant'&&<span className="assistant-message-avatar"><Bot size={14}/></span>}<div className="assistant-message-content"><p>{m.text}</p></div></div>)}{busy&&<div className="assistant-typing" role="status">Thinking...</div>}{proposal&&<div className="assistant-proposal"><div className="assistant-proposal-heading"><span><UserPlus size={17}/></span><div><strong>Employee setup</strong><small>{proposal.kind==='voice'?'Voice employee':proposal.kind==='digital'?'Digital employee':'Planning together'}</small></div></div>{proposal.use_case&&<p>{proposal.use_case}</p>}{!proposalAccess.employee?<small>Ask your administrator for AI employee management access to create this profile.</small>:proposal.kind==='voice'&&!proposalAccess.voice?<small>The account owner can review and create voice employees.</small>:proposal.kind&&proposal.use_case.length>=10?<button type="button" onClick={()=>setAction('agent')}>Review employee <ArrowUp size={14}/></button>:<small>Tell me a little more in the conversation and I’ll prepare the setup.</small>}</div>}</div>
+
+ return <aside className="dashboard-assistant card" aria-label="ShivAi assistant"><div className="dashboard-assistant-head"><span className="dashboard-assistant-icon"><Bot size={21}/></span><div><h2>ShivAi assistant</h2><p><span className="status-dot"/>Your sales operations colleague</p></div></div>
+ <div className="dashboard-assistant-messages" ref={chatRef} role="log" aria-live="polite" aria-label="Assistant conversation">
+  {messages.map(m=><div className={'assistant-message '+m.role} key={m.id}>{m.role==='assistant'&&<span className="assistant-message-avatar"><Bot size={14}/></span>}<div className="assistant-message-content">
+   {!!m.steps?.length&&<ul className="assistant-steps">{m.steps.map((s,i)=><li key={i} className={s.ok?'':'failed'}>{s.ok?<Check size={11}/>:<X size={11}/>}{s.label}</li>)}</ul>}
+   <p>{m.text}</p>
+   {!!m.files?.length&&<div className="assistant-files">{m.files.map(f=><button type="button" key={f.id} onClick={()=>openFile(f)}><FileText size={13}/>{f.title}</button>)}</div>}
+  </div></div>)}
+  {busy&&<div className="assistant-typing" role="status">Working on it…</div>}
+  {action&&!busy&&<div className="assistant-proposal"><div className="assistant-proposal-heading"><span>{icons[action.name]||<ShieldCheck size={17}/>}</span><div><strong>{action.title}</strong><small>Ready. Nothing happens until you allow it.</small></div></div>
+   <Preview action={action}/>
+   <div className="assistant-proposal-actions"><button type="button" className="assistant-reject" onClick={()=>decide(false)}>Reject</button><button type="button" className="assistant-allow" onClick={()=>decide(true)}>Allow</button></div><small>To change anything, just tell me in chat.</small></div>}
+  {error&&<p className="assistant-upload-error" role="alert">{error}</p>}
+ </div>
  {messages.length===1&&<div className="assistant-suggestions">{suggestions.map(item=><button key={item} onClick={()=>ask(item)} disabled={busy||uploading}>{item}</button>)}</div>}
  {document&&<div className="assistant-document-chip"><FileText size={14}/><span>{document.name}{document.truncated?' (partial)':''}</span><button aria-label="Remove document" onClick={()=>setDocument(null)}><X size={14}/></button></div>}{uploadError&&<p className="assistant-upload-error" role="alert">{uploadError}</p>}
- <form className="assistant-input" onSubmit={e=>{e.preventDefault();ask(input)}}><button type="button" aria-label="Attach document" title="Attach a PDF, Word, Excel, CSV or text document" disabled={uploading||busy} onClick={()=>fileRef.current?.click()}><Paperclip size={16}/></button><input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file)}}/><input aria-label="Ask ShivAi assistant" value={input} onChange={e=>setInput(e.target.value)} placeholder={uploading?'Reading document...':'Ask anything about your work...'} maxLength={4000}/><button aria-label="Send message" type="submit" disabled={busy||uploading||!input.trim()}><ArrowUp size={17}/></button></form>
- <div className="assistant-shortcuts assistant-tools">{actions.map(a=><button key={a.key} onClick={()=>{if(a.key==='agent')setProposal(null);setAction(a.key)}}>{a.icon}{a.label}</button>)}</div><p className="assistant-footnote"><ShieldCheck size={12}/>Review actions before creating or sending.</p>
- {action&&createPortal(action==='agent'?<AgentWizard close={()=>setAction(null)} canCreateVoice={proposal?proposalAccess.voice:owner} proposal={proposal}/>:<AssistantActions key={action} kind={action} close={()=>setAction(null)} lastAnswer={lastAnswer} lastQuestion={lastQuestion}/>,globalThis.document.body)}
+ <form className="assistant-input" onSubmit={e=>{e.preventDefault();ask(input)}}><button type="button" aria-label="Attach document" title="Attach a PDF, Word, Excel, CSV or text document" disabled={uploading||busy} onClick={()=>fileRef.current?.click()}><Paperclip size={16}/></button><input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file)}}/><input aria-label="Ask ShivAi assistant" value={input} onChange={e=>setInput(e.target.value)} placeholder={uploading?'Reading document...':'Tell me what you need...'} maxLength={4000}/><button aria-label="Send message" type="submit" disabled={busy||uploading||!input.trim()}><ArrowUp size={17}/></button></form>
+ <p className="assistant-footnote"><ShieldCheck size={12}/>I look things up on my own. You decide before I send or create anything.</p>
  </aside>;
 }

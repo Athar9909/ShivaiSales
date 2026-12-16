@@ -629,6 +629,10 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .assistant-action-footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:16px; }
 .assistant-proposal { display:grid; gap:10px; margin:4px 0 4px 38px; padding:15px; border:1px solid #cfe0fb; border-radius:16px; background:linear-gradient(145deg,rgba(247,250,255,.98),rgba(232,242,255,.9)); box-shadow:0 8px 22px rgba(36,85,158,.07); animation:agent-step-in .3s ease both; }
 .assistant-proposal-heading { display:flex; align-items:center; gap:10px; color:#182e4c; }.assistant-proposal-heading>span { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:#dceaff; color:#175acb; }.assistant-proposal-heading div { display:grid; gap:2px; }.assistant-proposal-heading strong { font-size:13px; }.assistant-proposal small { color:#617895; font-size:12px; line-height:1.45; }.assistant-proposal p { margin:0; color:#3c5676; font-size:13px; line-height:1.5; }.assistant-proposal>button { display:flex; align-items:center; justify-content:center; gap:7px; justify-self:start; padding:9px 13px; border:0; border-radius:10px; color:#fff; background:#142540; font-size:12px; font-weight:700; cursor:pointer; }.assistant-proposal>button:hover { background:#2256a3; }.assistant-proposal>button:focus-visible { outline:3px solid #84adff; outline-offset:2px; }
+.dashboard-assistant-messages { max-height:400px; }
+.assistant-proposal-details { display:grid; gap:7px; margin:0; font-size:12px; }.assistant-proposal-details div { display:grid; grid-template-columns:72px minmax(0,1fr); gap:8px; }.assistant-proposal-details dt { color:#71839e; }.assistant-proposal-details dd { margin:0; color:#172a46; overflow-wrap:anywhere; }
+.assistant-proposal-text { margin:0; padding:11px; max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid #dce7f7; border-radius:10px; background:rgba(255,255,255,.7); color:#354d6d; font:inherit; font-size:12px; line-height:1.5; }
+.assistant-proposal-actions { display:flex; justify-content:flex-end; gap:8px; }.assistant-proposal-actions button { padding:9px 17px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; }.assistant-proposal-actions .assistant-reject { border:1px solid #cddbf0; background:#fff; color:#334b69; }.assistant-proposal-actions .assistant-allow { border:1px solid #142540; background:#142540; color:#fff; }.assistant-proposal-actions button:disabled { opacity:.5; cursor:not-allowed; }.assistant-proposal-actions button:focus-visible { outline:3px solid #84adff; outline-offset:2px; }
 .agent-wizard { display:grid; gap:20px; }
 .agent-wizard-progress { display:grid; grid-template-columns:1fr auto; gap:8px; color:#71839e; font-size:11px; font-weight:700; letter-spacing:.07em; }
 .agent-wizard-track { grid-column:1/-1; height:5px; overflow:hidden; border-radius:8px; background:#e7eef8; }
@@ -669,3 +673,10 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .assistant-email-preview { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; padding:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; max-height:260px; overflow:auto; }
 .assistant-calculation { font-size:24px; font-weight:700; }
 @media(max-width:600px){.assistant-invoice-line { grid-template-columns:1fr 1fr; }.assistant-invoice-line>div:first-child { grid-column:1/-1; }}
+.assistant-steps { display:flex; flex-wrap:wrap; gap:4px; margin:0 0 6px; padding:0; list-style:none; }
+.assistant-steps li { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:8px; background:var(--surface-2); color:var(--muted); font-size:10px; }
+.assistant-steps li svg { color:#16a34a; }
+.assistant-steps li.failed svg { color:#b42318; }
+.assistant-files { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.assistant-files button { display:inline-flex; align-items:center; gap:5px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--glass-raised); color:var(--primary); font-size:11px; }
+.assistant-files button:hover { border-color:var(--primary); }

@@ -561,3 +561,14 @@ img.furniture-photo.large{max-height:190px}
 .manual-workflow-guide { align-items:flex-start; margin:16px 0; }
 .manual-workflow-guide p { margin:6px 0; line-height:1.5; }
 .manual-workflow-guide .btn { margin-top:8px; }
+
+/* Plain-language explanation of a stopped workflow. */
+.attention-text { display: grid; gap: 3px; }
+.attention-text p, p.attention-reason { margin: 0; font-size: 13px; line-height: 1.5; }
+.attention-reason { display: flex; gap: 7px; align-items: flex-start; color: var(--red); }
+.attention-reason svg { margin-top: 3px; flex: none; }
+.attention-text.system .attention-reason { color: var(--primary, #2563eb); }
+.attention-text.setup .attention-reason { color: #b45309; }
+.attention-explain { color: var(--text, inherit); }
+.attention-next { color: var(--muted); }
+.attention-row.system { background: color-mix(in srgb, var(--primary, #2563eb) 3%, transparent); }
