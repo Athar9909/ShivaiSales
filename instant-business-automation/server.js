@@ -38,6 +38,7 @@ function auth(req, res, next) {
   req.user = user;
   req.ws = db.workspaces[user.workspaceId];
   if (!req.ws) return res.status(401).json({ error: "Please log in" });
+  usePlatformClaude(req.ws);
   next();
 }
 const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => {
@@ -45,6 +46,14 @@ const wrap = (fn) => (req, res) => Promise.resolve().then(() => fn(req, res)).ca
   const status = e instanceof Anthropic.AuthenticationError ? 401 : e instanceof Anthropic.RateLimitError ? 429 : 400;
   res.status(status).json({ error: e.message });
 });
+
+/** ShivAi's own Claude key (ANTHROPIC_API_KEY) runs every workspace, so nobody has to bring a key. */
+function usePlatformClaude(ws) {
+  if (ws.claude?.connected) return;
+  if (!process.env.ANTHROPIC_API_KEY && process.env.DEMO_MODE !== "1") return;
+  ws.claude = { connected: true, via: process.env.ANTHROPIC_API_KEY ? "platform" : "demo" };
+  save();
+}
 
 function step(ws) {
   if (!ws.claude.connected) return "claude";
@@ -72,7 +81,7 @@ function newWorkspace(wsId) {
   return {
     id: wsId, createdAt: now(), claude: { connected: false }, profile: {}, team: [], integrations: {},
     requestedIntegrations: [], onboarding: { messages: [], completed: false }, policies: {}, content: {}, activity: [],
-    autopilot: { enabled: false, everyHours: 24 }, started: false,
+    autopilot: { enabled: true, everyHours: 24 }, started: false,
   };
 }
 const sessionKey = (sid) => crypto.createHash("sha256").update(String(sid || "")).digest("hex");
@@ -181,7 +190,7 @@ app.get("/oauth/:p/callback", async (req, res) => {
 app.post("/api/team/start", auth, wrap((req, res) => {
   if (!req.ws.team.length) throw new Error("No team yet — finish onboarding first");
   req.ws.started = true;
-  req.ws.autopilot = { enabled: !!req.body.autopilot, everyHours: Number(req.body.everyHours) || 24 };
+  req.ws.autopilot = { enabled: req.body.autopilot !== false, everyHours: Number(req.body.everyHours) || 24 };
   save();
   runTeam(req.ws, "This is the very first work session right after onboarding. Kick off the launch.");
   res.json({ ok: true });

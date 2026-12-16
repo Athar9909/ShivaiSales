@@ -57,7 +57,7 @@ function renderNav() {
 }
 
 function progress(i, label) {
-  return `<div class="stephead"><span class="eyebrow">Step ${i} of 4</span><span class="xs muted">${label}</span></div><div class="progress">${[1, 2, 3, 4].map((n) => `<span class="${n <= i ? "on" : ""}"></span>`).join("")}</div>`;
+  return `<div class="stephead"><span class="eyebrow">Step ${i} of 3</span><span class="xs muted">${label}</span></div><div class="progress">${[1, 2, 3].map((n) => `<span class="${n <= i ? "on" : ""}"></span>`).join("")}</div>`;
 }
 
 // ---------------- Landing + auth ----------------
@@ -105,7 +105,7 @@ function connectClaude() {
 // ---------------- Onboarding chat ----------------
 async function onboarding() {
   let state = await api("/api/onboarding");
-  app.innerHTML = `${progress(2, "Tell us about your business")}<div class="summary" id="summary"></div><div class="chatwrap">
+  app.innerHTML = `${progress(1, "Tell us about your business")}<div class="summary" id="summary"></div><div class="chatwrap">
     <section class="tile chat"><div class="msgs" id="msgs"></div>
       <form class="composer" id="cf"><textarea id="ct" rows="1" placeholder="Message…"></textarea><button class="btn" aria-label="Send">${ic("send")}</button></form></section>
     <aside class="side" id="side"></aside></div>`;
@@ -148,7 +148,7 @@ async function connectStep() {
   const [{ integrations, policies, guarded }, ob] = await Promise.all([api("/api/integrations"), api("/api/onboarding")]);
   const started = me.step === "dashboard";
   const auto = (await api("/api/dashboard").catch(() => ({ autopilot: { enabled: true, everyHours: 24 } }))).autopilot || { enabled: true, everyHours: 24 };
-  app.innerHTML = `${started ? `<div class="stephead"><span class="eyebrow">Settings</span></div>` : progress(3, "Accounts & permissions")}
+  app.innerHTML = `${started ? `<div class="stephead"><span class="eyebrow">Settings</span></div>` : progress(2, "Accounts & permissions")}
   <h2>Connect your channels</h2><p class="muted small">Highlighted ones are what your team asked for.</p>
   <div class="bento mt">${integrations.map((i) => `<section class="tile integ ${i.requested && !i.connected ? "req" : ""}">
       <div class="row"><div class="ico-tile">${ic(i.id)}</div><span class="spacer"></span>${i.connected ? `<span class="chip ok">${ic("check")} On</span>` : i.mode === "demo" ? '<span class="chip warn">Demo</span>' : ""}</div>

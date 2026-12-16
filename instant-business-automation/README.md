@@ -24,7 +24,7 @@ npm start                 # http://localhost:3000
 | Step | What happens | Code |
 |---|---|---|
 | 1. Log in | ShivAi account through the ShivAi API (`/auth/login`, then `/sales/session`); one workspace per ShivAi tenant, staff join their tenant's; http-only session cookie (only its hash is stored). `POST /api/sso` takes a ShivAi access token for single sign-on | `server.js` |
-| 2. Connect Claude | Own Anthropic API key (validated, AES-256-GCM encrypted) or platform credits | `lib/claude.js` |
+| 2. Claude | ShivAi's own key (`ANTHROPIC_API_KEY`) runs every workspace automatically, so founders never paste a key. The team works on autopilot (every 24h by default); publishing and sending email still ask for Allow unless the founder chooses "Always allow". A workspace can still bring its own key if no platform key is set | `lib/claude.js`, `server.js` |
 | 3. Onboarding concierge | Claude interviews the founder and calls tools: `save_business_profile`, `propose_team`, `request_integrations`, `complete_onboarding`. The profile and team fill in live beside the chat | `lib/onboarding.js` |
 | 4. Accounts and permissions | OAuth for Instagram, LinkedIn and Gmail; consent for the sandboxed browser; a default policy per action (ask / always / never); edit the team; autopilot schedule | `lib/integrations.js` |
 | 5. Team at work | The management agent plans and delegates first, then the other agents run **in parallel**. Each runs a Claude tool-use loop: `create_content`, `publish_content`, `send_email`, `browse_page`, `web_search`, `create_task`, `save_note`, `report_to_founder` | `lib/agents.js` |
