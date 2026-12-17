@@ -26,16 +26,39 @@ async function imageBounds(pdfjs:any,page:any,viewport:any):Promise<Box[]>{
   return boxes.sort((a,b)=>a.y-b.y||a.x-b.x).slice(0,24);
 }
 
+/** Centres grouped into rows (or columns) of pictures that sit at about the same height (or place). */
+function lines(values:number[],tolerance:number){
+  const sorted=[...values].sort((a,b)=>a-b),centres:number[]=[];
+  for(const v of sorted){const last=centres[centres.length-1];if(last===undefined||v-last>tolerance)centres.push(v);else centres[centres.length-1]=(last+v)/2}
+  return centres;
+}
+const place=(centres:number[],value:number)=>centres.reduce((best,c,i)=>Math.abs(c-value)<Math.abs(centres[best]-value)?i:best,0);
+
 /** Select a crop only when the extracted source note identifies its position. */
 export function suggestedCrop(boxes:Box[],note:string,width:number,height:number):number|null{
   if(boxes.length===1)return 0;
   if(!boxes.length)return null;
   const text=(note||'').toLowerCase();
-  const horizontal=/\bleft\b/.test(text)?0:/\bright\b/.test(text)?1:null;
-  const vertical=/\b(top|upper)\b/.test(text)?0:/\b(bottom|lower)\b/.test(text)?1:null;
-  if(horizontal!==null||vertical!==null){
+  const middle=/\b(middle|centre|center|central|mid)\b/.test(text);
+  // Rows and columns are the real layout of the pictures on this page, so "top", "middle" and "bottom" mean
+  // the first, middle and last row, however many rows the page has.
+  const rows=lines(boxes.map(b=>b.y+b.h/2),Math.min(...boxes.map(b=>b.h))*.5),cols=lines(boxes.map(b=>b.x+b.w/2),Math.min(...boxes.map(b=>b.w))*.5);
+  const pick=(low:RegExp,high:RegExp,count:number):number|null=>{
+    if(low.test(text))return 0;if(high.test(text))return count-1;
+    return null;
+  };
+  let row=pick(/\b(top|upper)\b/,/\b(bottom|lower)\b/,rows.length),col=pick(/\bleft\b/,/\bright\b/,cols.length);
+  // A bare "middle": the middle row when the picture is not placed in a column, otherwise the middle row too (as in "Middle left").
+  if(middle&&row===null&&rows.length>=3)row=Math.floor((rows.length-1)/2);
+  else if(middle&&row===null&&col!==null&&rows.length===2)return null;
+  else if(middle&&col===null&&row!==null&&cols.length>=3)col=Math.floor((cols.length-1)/2);
+  if(row!==null||col!==null){
     let best=0,bestDistance=Infinity;
-    boxes.forEach((b,i)=>{const x=(b.x+b.w/2)/width,y=(b.y+b.h/2)/height;const distance=(horizontal===null?0:Math.abs(x-horizontal))+(vertical===null?0:Math.abs(y-vertical));if(distance<bestDistance){best=i;bestDistance=distance}});
+    boxes.forEach((b,i)=>{
+      const r=place(rows,b.y+b.h/2),c=place(cols,b.x+b.w/2);
+      const distance=(row===null?0:Math.abs(r-row))*10+(col===null?0:Math.abs(c-col))*10+Math.abs(b.y+b.h/2-(row===null?0:rows[row]))/height+Math.abs(b.x+b.w/2-(col===null?0:cols[col]))/width;
+      if(distance<bestDistance){best=i;bestDistance=distance}
+    });
     return best;
   }
   const ordinal=text.match(/\b(first|second|third|fourth|1st|2nd|3rd|4th)\s+(?:image|picture|photo)\b/);
