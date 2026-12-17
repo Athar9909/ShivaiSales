@@ -12,6 +12,7 @@ import {ForgotPassword,ResetPassword,SignIn,SignUp} from './AuthPages';
 import Onboarding from './Onboarding';
 import {needsRfqAttention,attentionDescription} from './reviewStatus';
 import {clearPlatformSession} from './shivai';
+import {cacheScope,clearCache,hydrate,saveWorkspace,savedWorkspace} from './cache';
 import MyAccess from './MyAccess';
 
 const NAV=[{group:'WORK',items:[['today','Today',Home],['inbox','Inbox',Mail],['rfqs','RFQs',Layers],['quotations','Quotations',FileText],['approvals','Approvals',FileCheck2],['send-queue','Send queue',Send]]},{group:'WORKSPACE',items:[['catalogue','Catalogue',Package],['stock','Stock & holds',Boxes],['customers','Customers',Users],['stock-assistant','Stock assistant',Sparkles]]},{group:'SYSTEM',items:[['agents','AI employees',Workflow],['integrations','Integrations',Workflow],['analytics','Analytics',BarChart3],['activity','Activity',Activity],['team','Team & access',ShieldCheck],['settings','Settings',Settings2]]}];
@@ -22,10 +23,16 @@ export default function App(){
   const notify=useCallback((message:string,error=false)=>setToast({message,error}),[]);
   // Live updates: remember which version of the workspace is on screen, when it was loaded and whether workflows are running.
   const loadedVersion=useRef(0),loadedAt=useRef(0),workRunning=useRef(false);
-  const refresh=useCallback(async()=>{const next=await api<Bootstrap>('/bootstrap');loadedVersion.current=next.version??0;loadedAt.current=Date.now();workRunning.current=next.jobs.some(j=>['queued','dispatching','running'].includes(j.status));setWorkspaceCurrency(next.settings?.currency);setRemoteScope(next.user.id+':'+next.workspace.id);setData(next);setRevision(n=>n+1)},[]);
+  const refresh=useCallback(async()=>{const next=await api<Bootstrap>('/bootstrap');loadedVersion.current=next.version??0;loadedAt.current=Date.now();workRunning.current=next.jobs.some(j=>['queued','dispatching','running'].includes(j.status));setWorkspaceCurrency(next.settings?.currency);const scope=next.user.id+':'+next.workspace.id,fresh=scope!==cacheScope();setRemoteScope(scope);if(fresh)void hydrate(scope);const who=session()?.email;if(who)saveWorkspace(who,{scope,data:next});setData(next);setRevision(n=>n+1)},[]);
   const [startupError,setStartupError]=useState('');
-  const initialize=useCallback(async()=>{setLoading(true);setStartupError('');try{try{await refresh()}catch(error:any){if(error.status!==401||!session())throw error;await api('/session',{});await refresh()}}catch(error:any){setData(null);if(error.status!==401)setStartupError(error.message||'The workspace could not be reached.')}finally{setLoading(false)}},[refresh]);
-  useEffect(()=>{initialize();const expired=()=>{setData(null);setLoading(false)};const change=()=>setRoute(location.hash.slice(1)||'/today');window.addEventListener('session-expired',expired);window.addEventListener('hashchange',change);return()=>{window.removeEventListener('session-expired',expired);window.removeEventListener('hashchange',change)}},[initialize]);
+  // Opens at once with the workspace saved on this device last time, then loads the latest in the background.
+  const initialize=useCallback(async()=>{setStartupError('');let shown=false;
+    const who=session()?.email,saved=who?await savedWorkspace<Bootstrap>(who).catch(()=>null):null;
+    if(saved?.data?.user&&saved.scope){setRemoteScope(saved.scope);await hydrate(saved.scope);setWorkspaceCurrency(saved.data.settings?.currency);setData(saved.data);setLoading(false);shown=true}else setLoading(true);
+    try{try{await refresh()}catch(error:any){if(error.status!==401||!session())throw error;await api('/session',{});await refresh()}}
+    catch(error:any){if(error.status===401||!shown){setData(null);void clearCache()}if(error.status!==401&&!shown)setStartupError(error.message||'The workspace could not be reached.');if(shown&&error.status!==401)setToast({message:'Showing your last saved data. The latest could not be loaded yet.',error:true})}
+    finally{setLoading(false)}},[refresh]);
+  useEffect(()=>{initialize();const expired=()=>{void clearCache();setData(null);setLoading(false)};const change=()=>setRoute(location.hash.slice(1)||'/today');window.addEventListener('session-expired',expired);window.addEventListener('hashchange',change);return()=>{window.removeEventListener('session-expired',expired);window.removeEventListener('hashchange',change)}},[initialize]);
   useEffect(()=>{document.documentElement.dataset.theme='light';localStorage.setItem('shivai-theme','light')},[]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),4500);return()=>clearTimeout(timer)},[toast]);
   // While the tab is visible, ask the API whether anything changed (a tiny request) and reload the workspace only when it did:
@@ -62,7 +69,7 @@ export default function App(){
     return()=>{stopped=true;window.clearInterval(timer);document.removeEventListener('visibilitychange',shown);window.removeEventListener('focus',shown)}},[hasMailbox,refresh]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({kind:'search'})}if(e.key==='Escape'){setDrawer(false);setAccount(false);setTopAccount(false);setNotifications(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[]);
   async function action(path:string,body?:unknown,method?:string,message='Saved successfully.'){if(busy)return false;setBusy(true);try{await api(path,body,method);await refresh();if(message)notify(message);return true}catch(e:any){notify(e.message,true);return false}finally{setBusy(false)}}
-  async function logout(){clearPlatformSession();setRemoteScope('');setData(null);setModal(null);setAccount(false);setTopAccount(false);navigate('/today')}
+  async function logout(){clearPlatformSession();void clearCache();setData(null);setModal(null);setAccount(false);setTopAccount(false);navigate('/today')}
   if(route.startsWith('/reset-password')){const token=new URLSearchParams(route.split('?')[1]||'').get('token')||'';const leave=(path:string)=>{setData(null);navigate(path)};return <ResetPassword token={token} onSignIn={()=>{clearPlatformSession();leave('/login')}} onForgot={()=>leave('/forgot-password')}/>}
   if(loading)return <div className="boot"><Logo/><Loading text="Connecting to your workspace..."/></div>;
   if(startupError)return <div className="boot"><Logo/><div className="startup-error" role="alert"><h1>Let’s reconnect your workspace.</h1><p>{startupError}</p><Button variant="primary" onClick={()=>initialize()}><RefreshCw size={16}/>Retry connection</Button></div></div>;

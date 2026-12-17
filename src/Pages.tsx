@@ -1,3 +1,4 @@
+import {cacheScope,cached,remember,setCacheScope} from './cache';
 import SalesTeamSetup from './SalesTeamSetup';
 import React,{useEffect,useRef,useState} from 'react';
 import {Activity,AlertCircle,ArrowDownToLine,BarChart3,Bot,Boxes,Check,CheckCheck,ChevronRight,Clock,Download,FileCheck2,FileText,Filter,FlaskConical,FolderOpen,Layers,Loader2,Mail,MessageSquare,MoreHorizontal,Package,Pause,Play,Plus,RefreshCw,Search,Send,Settings2,ShieldCheck,Sparkles,Upload,Users,Workflow,Zap,Tag} from 'lucide-react';
@@ -16,16 +17,15 @@ import {needsRfqAttention,quotationInProcess,attentionDescription} from './revie
  * the spinner only appears the first time. Answers are kept per signed-in user
  * and workspace (setRemoteScope), never shared between them.
  */
-const remoteCache=new Map<string,unknown>();
-let remoteScope='';
-export function setRemoteScope(scope:string){if(scope!==remoteScope){remoteScope=scope;remoteCache.clear()}}
+export function setRemoteScope(scope:string){setCacheScope(scope)}
+/** Shows the page's saved data at once (also after a reload) and loads the latest in the background. */
 export function useRemote<T=any>(path:string,revision=0){
-  const key=remoteScope+'|'+path;
-  const [state,setState]=useState<{key:string;value:T|null}>(()=>({key,value:(remoteCache.get(key) as T)??null}));const [error,setError]=useState('');
-  useEffect(()=>{let active=true;const requested=remoteScope+'|'+path;
-    api<T>(path).then(v=>{if(requested===remoteScope+'|'+path)remoteCache.set(requested,v);if(active){setState({key:requested,value:v});setError('')}}).catch(e=>{if(active)setError(e.message)});
+  const key=cacheScope()+'|'+path;
+  const [state,setState]=useState<{key:string;value:T|null}>(()=>({key,value:cached<T>(path)}));const [error,setError]=useState('');
+  useEffect(()=>{let active=true;const requested=cacheScope()+'|'+path;
+    api<T>(path).then(v=>{if(requested===cacheScope()+'|'+path)remember(path,v);if(active){setState({key:requested,value:v});setError('')}}).catch(e=>{if(active)setError(e.message)});
     return()=>{active=false}},[path,revision]);
-  const value=state.key===key?state.value:((remoteCache.get(key) as T)??null);
+  const value=state.key===key?state.value:cached<T>(path);
   // A failed background refresh keeps what is on screen; the error shows only when there is nothing to show.
   return {value,error:value===null?error:''};
 }

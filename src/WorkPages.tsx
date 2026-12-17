@@ -1,3 +1,4 @@
+import {cached,remember} from './cache';
 import React,{useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import AgentWizard from './AgentWizard';
@@ -15,12 +16,12 @@ import EmailAttachments from './EmailAttachments';
 const isMicrosoft=(name:string)=>/microsoft|outlook/i.test(name);
 function Provider({name}:{name:string}){return <span className={'provider-icon '+(isMicrosoft(name)?'microsoft':'google')}>{isMicrosoft(name)?<svg viewBox="0 0 24 24" aria-label="Microsoft 365"><path fill="#f35325" d="M2 2h9v9H2z"/><path fill="#81bc06" d="M13 2h9v9h-9z"/><path fill="#05a6f0" d="M2 13h9v9H2z"/><path fill="#ffba08" d="M13 13h9v9h-9z"/></svg>:<svg viewBox="0 0 24 24" aria-label="Google Workspace"><path d="M3 18V6l9 7 9-7v12" stroke="#e75249" strokeWidth="3" fill="none" strokeLinejoin="round"/><path d="m3 6 9 7 9-7" stroke="#e75249" strokeWidth="3" fill="none"/></svg>}</span>}
 
-/** Full texts fetched so far: the inbox list carries only the start of long messages. */
-const fullBodies=new Map<string,string>();
+/** Full texts fetched so far (saved with the page cache): the inbox list carries only the start of long messages. */
+const fullBody=(id:string)=>cached<{body:string}>('/inbox/emails/'+id)?.body;
 function InboxEmailBody({email}:{email:any}){
-  const [body,setBody]=useState<string>(fullBodies.get(email.id)??email.body);
-  useEffect(()=>{if(!email.body_truncated||fullBodies.has(email.id))return;let active=true;
-    api<{body:string}>('/inbox/emails/'+email.id).then(r=>{fullBodies.set(email.id,r.body);if(active)setBody(r.body)}).catch(()=>{});
+  const [body,setBody]=useState<string>(fullBody(email.id)??email.body);
+  useEffect(()=>{setBody(fullBody(email.id)??email.body);if(!email.body_truncated||fullBody(email.id)!==undefined)return;let active=true;
+    api<{body:string}>('/inbox/emails/'+email.id).then(r=>{remember('/inbox/emails/'+email.id,{body:r.body});if(active)setBody(r.body)}).catch(()=>{});
     return()=>{active=false}},[email.id,email.body_truncated]);
   return <EmailBody body={body} from={email.sender} email={email.sender_email} date={date(email.received_at)} subject={email.subject}/>;
 }

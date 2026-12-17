@@ -1,3 +1,4 @@
+import {cached,remember} from './cache';
 import {needsRfqAttention} from './reviewStatus';
 import React,{useEffect,useState} from 'react';
 import {AlertTriangle,Bot,Check,CheckCheck,ChevronRight,Clock,FileText,Filter,Headphones,History,Inbox as InboxIcon,Layers,Loader2,Mail,Paperclip,Pencil,RotateCcw,ShieldCheck,Sparkles,Timer,Users,X} from 'lucide-react';
@@ -63,18 +64,19 @@ const badgeFor=(status:string)=>status==='needs_attention'||status==='failed'?'f
  * /operations also advances queued workflow steps, so while work is queued or running it is polled every
  * 10 s to help a backlog finish faster; when nothing is running it is not polled at all.
  */
-function useOperations(){const {revision,data}=useApp();const [value,setValue]=useState<any>(null),[error,setError]=useState('');const [tick,setTick]=useState(0);
+/** Live operations: the saved copy shows at once; `fresh` turns true when the latest has loaded. */
+function useOperations(){const {revision,data}=useApp();const [value,setValue]=useState<any>(()=>cached('/operations')),[fresh,setFresh]=useState(false),[error,setError]=useState('');const [tick,setTick]=useState(0);
   const working=Boolean(data?.jobs.some(j=>['queued','dispatching','running'].includes(j.status)));
-  useEffect(()=>{let active=true,loading=false;const load=()=>{if(loading||document.visibilityState!=='visible')return;loading=true;api('/operations').then(v=>{if(active){setValue(withPlain(v));setError('')}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{loading=false})};load();const timer=working?setInterval(load,10000):0;return()=>{active=false;if(timer)clearInterval(timer)}},[revision,tick,working]);
-  return {value,error,reload:()=>setTick(t=>t+1)}}
+  useEffect(()=>{let active=true,loading=false;const load=()=>{if(loading||document.visibilityState!=='visible')return;loading=true;api('/operations').then(v=>{const next=withPlain(v);remember('/operations',next);if(active){setValue(next);setFresh(true);setError('')}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{loading=false})};load();const timer=working?setInterval(load,10000):0;return()=>{active=false;if(timer)clearInterval(timer)}},[revision,tick,working]);
+  return {value,fresh,error:value?'':error,reload:()=>setTick(t=>t+1)}}
 
 function StagePath({steps}:{steps:any[]}){return <div className="operation-stage-path">{steps.map((s,i)=><span key={s.key} className={s.status==='completed'?'done':['running','retrying'].includes(s.status)?'current':s.status==='failed'?'failed':''} title={s.label+' · '+(STEP_STATUS[s.status]||s.status)}>{s.status==='completed'?<Check size={11}/>:s.status==='failed'?<X size={11}/>:<i/>}{s.employee}{i<steps.length-1&&<ChevronRight size={10}/>}</span>)}</div>}
 
-export default function LiveOperations({children}:{children?:React.ReactNode}){const {data,navigate,setModal,toast,refresh}=useApp();const {value:ops,error,reload}=useOperations();const [busy,setBusy]=useState('');
+export default function LiveOperations({children}:{children?:React.ReactNode}){const {data,navigate,setModal,toast,refresh}=useApp();const {value:ops,fresh,error,reload}=useOperations();const [busy,setBusy]=useState('');
   const [popups,setPopups]=useState<any[]>([]),[popupTotal,setPopupTotal]=useState(0);
   const stuck:any[]=(ops?.attention||[]).filter((a:any)=>a.job_status==='needs_attention');
   // Stuck RFQs pop up one by one when the dashboard opens; each shows once per visit.
-  useEffect(()=>{if(popups.length)return;const fresh=stuck.filter((a:any)=>!autoRetrying(a.explain)&&!seenStuck().has(stuckKey(a)));if(fresh.length){setPopups(fresh);setPopupTotal(fresh.length)}},[ops]);
+  useEffect(()=>{if(popups.length||!fresh)return;const unseen=stuck.filter((a:any)=>!autoRetrying(a.explain)&&!seenStuck().has(stuckKey(a)));if(unseen.length){setPopups(unseen);setPopupTotal(unseen.length)}},[ops,fresh]);
   const showPopups=(list:any[])=>{setPopups(list);setPopupTotal(list.length)};
   const closePopup=(a:any,all=false)=>{markStuckSeen(a);setPopups(list=>all?[]:list.filter(x=>x.job_id!==a.job_id))};
   if(error)return <><div className="notice notice-red">{error}</div>{children}</>;

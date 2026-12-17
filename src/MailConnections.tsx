@@ -1,3 +1,4 @@
+import {cached, remember} from './cache';
 import React, {useCallback, useEffect, useState} from 'react';
 import {Link2, Mail, RefreshCw, ShieldCheck, Unplug} from 'lucide-react';
 import {ago} from './api';
@@ -10,17 +11,17 @@ type Connections = {providers: Provider[]; accounts: Account[]; can_connect?: bo
 
 export default function MailConnections() {
   const {data, toast} = useApp();
-  const [value, setValue] = useState<Connections | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState('');
+  const [value, setValue] = useState<Connections | null>(() => cached<Connections>('/mail/connections')), [error, setError] = useState(''), [busy, setBusy] = useState('');
   const [removing, setRemoving] = useState<Account | null>(null);
   const [oauthNotice, setOauthNotice] = useState<{message: string; failed: boolean} | null>(null);
   const available = hasPlatformSession(data.user.email);
   const owner = data.user.role === 'administrator';
   const canConnect = value?.can_connect ?? owner;
-  const reload = useCallback(async () => { const result = await salesMailApi<Connections>(); setValue(result); setError(''); }, []);
+  const reload = useCallback(async () => { const result = await salesMailApi<Connections>(); remember('/mail/connections', result); setValue(result); setError(''); }, []);
   useEffect(() => {
     if (!available) return;
     let active = true;
-    salesMailApi<Connections>().then(result => { if (active) { setValue(result); setError(''); } }).catch(e => { if (active) setError(e.message); });
+    salesMailApi<Connections>().then(result => { remember('/mail/connections', result); if (active) { setValue(result); setError(''); } }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [available, data.user.id]);
   useEffect(() => {
