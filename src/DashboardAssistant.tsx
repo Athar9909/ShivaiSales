@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowUp,Bot,Check,FileText,Loader2,Mail,Mic,Paperclip,RotateCcw,ShieldCheck,Square,UserPlus,Volume2,VolumeX,Workflow,X} from 'lucide-react';
+import {ArrowUp,Bot,Check,FileText,Loader2,Mail,Mic,Paperclip,RotateCcw,Settings2,ShieldCheck,Square,UserPlus,Volume2,VolumeX,Workflow,X} from 'lucide-react';
+import AssistantSettings from './AssistantSettings';
 import {api,fileUrl} from './api';
 import {useApp} from './components';
 
@@ -34,6 +35,7 @@ export default function DashboardAssistant(){
  const push=(m:Omit<Message,'id'>)=>setMessages(list=>[...list,{...m,id:++seq.current}]);
  // Voice: the speaker starts switched on each time the dashboard opens; muting lasts for this visit only.
  const [muted,setMuted]=useState(false),[speaking,setSpeaking]=useState(false),[listening,setListening]=useState(false),[hearing,setHearing]=useState(false);
+ const [settingsOpen,setSettingsOpen]=useState(false);
  const mutedRef=useRef(false),audioRef=useRef<HTMLAudioElement|null>(null),voiceSeq=useRef(0),recorderRef=useRef<MediaRecorder|null>(null),stopTimer=useRef<number>(0);
  function stopSpeaking(){voiceSeq.current++;const audio=audioRef.current;audioRef.current=null;if(audio){audio.pause();audio.src=''}setSpeaking(false)}
  async function speak(text:string){
@@ -59,6 +61,7 @@ export default function DashboardAssistant(){
    catch(e:any){if(scope.current===requestScope)setError(e.message||'I could not hear you clearly. Please try again.')}finally{setHearing(false)}};
   recorder.start();setListening(true);stopTimer.current=window.setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},60000);
  }
+ useEffect(()=>{let active=true;api<{settings:{auto_speak:boolean}}>('/assistant/settings').then(v=>{if(active&&v?.settings?.auto_speak===false){mutedRef.current=true;setMuted(true)}}).catch(()=>{});return()=>{active=false}},[data.user.id,data.workspace.id]);
  useEffect(()=>()=>{window.clearTimeout(stopTimer.current);if(recorderRef.current?.state==='recording'){recorderRef.current.onstop=null;recorderRef.current.stop();recorderRef.current.stream.getTracks().forEach(t=>t.stop())}stopSpeaking()},[]);
  useEffect(()=>{let active=true;scope.current=data.workspace.id+':'+data.user.id;inFlight.current=false;setBusy(false);setDocument(null);setAction(null);setError('');setMessages([{id:0,role:'assistant',text:greeting}]);
   api<{question:string;answer:string}[]>('/assistant/history').then(rows=>{if(!active||!rows.length)return;setMessages(m=>m.length>1?m:rows.flatMap(r=>[{id:++seq.current,role:'user' as const,text:r.question},{id:++seq.current,role:'assistant' as const,text:r.answer}]))}).catch(()=>{});
@@ -83,7 +86,7 @@ export default function DashboardAssistant(){
  async function openFile(file:FileRef){try{const url=await fileUrl('/assistant/files/'+file.id);globalThis.window.open(url,'_blank');globalThis.window.setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e:any){setError(e.message||'Could not open the PDF.')}}
  async function upload(file:File){if(uploading)return;const requestScope=scope.current;setUploading(true);setUploadError('');try{const form=new FormData();form.append('file',file);const result=await api<DocumentContext>('/assistant/document',form);if(scope.current===requestScope)setDocument(result)}catch(e:any){if(scope.current===requestScope)setUploadError(e.message||'Could not read this document.')}finally{if(scope.current===requestScope)setUploading(false);if(fileRef.current)fileRef.current.value=''}}
 
- return <aside className="dashboard-assistant card" aria-label="ShivAi assistant"><div className="dashboard-assistant-head"><span className="dashboard-assistant-icon"><Bot size={21}/></span><div><h2>ShivAi assistant</h2><p><span className="status-dot"/>Your sales operations colleague</p></div><button type="button" className={'assistant-speaker'+(muted?' muted':speaking?' speaking':'')} onClick={toggleMute} aria-pressed={muted} aria-label={muted?'Turn ShivAi voice on':'Mute ShivAi voice'} title={muted?'Voice is off. Click to hear ShivAi again.':'ShivAi reads replies aloud. Click to mute.'}>{muted?<VolumeX size={17}/>:<Volume2 size={17}/>}</button></div>
+ return <aside className="dashboard-assistant card" aria-label="ShivAi assistant"><div className="dashboard-assistant-head"><span className="dashboard-assistant-icon"><Bot size={21}/></span><div><h2>ShivAi assistant</h2><p><span className="status-dot"/>Your sales operations colleague</p></div><button type="button" className={'assistant-speaker'+(muted?' muted':speaking?' speaking':'')} onClick={toggleMute} aria-pressed={muted} aria-label={muted?'Turn ShivAi voice on':'Mute ShivAi voice'} title={muted?'Voice is off. Click to hear ShivAi again.':'ShivAi reads replies aloud. Click to mute.'}>{muted?<VolumeX size={17}/>:<Volume2 size={17}/>}</button><button type="button" className="assistant-speaker assistant-settings-button" onClick={()=>setSettingsOpen(true)} aria-label="Assistant settings" title="Voice, mood and how ShivAi replies"><Settings2 size={17}/></button></div>
  <div className="dashboard-assistant-messages" ref={chatRef} role="log" aria-live="polite" aria-label="Assistant conversation">
   {messages.map(m=><div className={'assistant-message '+m.role} key={m.id}>{m.role==='assistant'&&<span className="assistant-message-avatar"><Bot size={14}/></span>}<div className="assistant-message-content">
    {!!m.steps?.length&&<ul className="assistant-steps">{m.steps.map((s,i)=><li key={i} className={s.ok?'':'failed'}>{s.ok?<Check size={11}/>:<X size={11}/>}{s.label}</li>)}</ul>}
@@ -101,5 +104,6 @@ export default function DashboardAssistant(){
  {document&&<div className="assistant-document-chip"><FileText size={14}/><span>{document.name}{document.truncated?' (partial)':''}</span><button aria-label="Remove document" onClick={()=>setDocument(null)}><X size={14}/></button></div>}{uploadError&&<p className="assistant-upload-error" role="alert">{uploadError}</p>}
  <form className="assistant-input" onSubmit={e=>{e.preventDefault();ask(input)}}><button type="button" aria-label="Attach document" title="Attach a PDF, Word, Excel, CSV or text document" disabled={uploading||busy} onClick={()=>fileRef.current?.click()}><Paperclip size={16}/></button><input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file)}}/><input aria-label="Ask ShivAi assistant" value={input} onChange={e=>setInput(e.target.value)} placeholder={listening?'Listening… press the mic again when you finish':hearing?'Turning your voice into text…':uploading?'Reading document...':'Tell me what you need...'} maxLength={4000} disabled={listening||hearing}/><button type="button" className={'assistant-mic'+(listening?' listening':'')} aria-label={listening?'Stop and send voice message':'Talk to ShivAi'} title={listening?'Press to stop and send':'Press and speak. Press again to send.'} aria-pressed={listening} disabled={(busy||uploading||hearing)&&!listening} onClick={()=>void toggleMic()}>{hearing?<Loader2 size={16} className="spin"/>:listening?<Square size={14}/>:<Mic size={16}/>}</button><button aria-label="Send message" type="submit" disabled={busy||uploading||!input.trim()}><ArrowUp size={17}/></button></form>
  <p className="assistant-footnote"><ShieldCheck size={12}/>I look things up on my own. You decide before I send or create anything.</p>
+ {settingsOpen&&<AssistantSettings close={()=>setSettingsOpen(false)} onSaved={s=>{const quiet=!s.auto_speak;mutedRef.current=quiet;setMuted(quiet);if(quiet)stopSpeaking()}}/>}
  </aside>;
 }

@@ -731,3 +731,39 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .assistant-input button.assistant-mic:hover:not(:disabled) { background: var(--surface-2); }
 .assistant-input button.assistant-mic.listening { background: #dc2626; color: #fff; border-color: #dc2626; }
 .assistant-message-content strong { font-weight: 650; }
+.assistant-settings-button { margin-left: 6px; }
+.assistant-speaker + .assistant-settings-button { margin-left: 6px; }
+.assistant-settings h3 { font-size: 14px; font-weight: 650; margin: 4px 0 8px; }
+.assistant-settings h3:not(:first-child) { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.assistant-settings-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.assistant-settings-loading { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.assistant-settings-tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.assistant-settings-tabs > button, .assistant-settings-pills > button { font-size: 12px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); }
+.assistant-settings-tabs > button.active, .assistant-settings-pills > button.active { background: #142134; border-color: #142134; color: #fff; }
+.assistant-settings-search { margin-left: auto; display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: var(--muted); }
+.assistant-settings-search input { border: 0; outline: 0; background: transparent; font-size: 12px; width: 150px; }
+.assistant-voice-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; padding: 2px; }
+.assistant-voice { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px 4px 4px; background: var(--surface); }
+.assistant-voice.chosen { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.assistant-voice-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 6px; text-align: left; }
+.assistant-voice-pick strong { display: block; font-size: 13px; font-weight: 600; }
+.assistant-voice-pick small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assistant-voice-pick > span:last-child { min-width: 0; }
+.assistant-voice-check { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); color: #fff; }
+.assistant-voice.chosen .assistant-voice-check { background: var(--primary); border-color: var(--primary); }
+.assistant-voice-play { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); color: var(--text); }
+.assistant-settings-row { display: flex; align-items: flex-start; gap: 14px; margin-top: 14px; }
+.assistant-settings-row > span { flex: 0 0 72px; font-size: 13px; font-weight: 600; padding-top: 6px; }
+.assistant-settings-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.assistant-settings-moods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 1; }
+.assistant-settings-moods > button { text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.assistant-settings-moods > button strong { display: block; font-size: 12px; font-weight: 600; }
+.assistant-settings-moods > button small { display: block; font-size: 11px; color: var(--muted); }
+.assistant-settings-moods > button.active { border-color: #142134; background: #142134; color: #fff; }
+.assistant-settings-moods > button.active small { color: #c7d0de; }
+.assistant-settings-toggle { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; cursor: pointer; }
+.assistant-settings-toggle input { margin-top: 3px; accent-color: var(--primary); }
+.assistant-settings-toggle strong { display: block; font-size: 13px; font-weight: 600; }
+.assistant-settings-toggle small { display: block; font-size: 12px; color: var(--muted); }
+.assistant-settings-try { margin-top: 14px; }
+@media (max-width: 700px) { .assistant-voice-list { grid-template-columns: 1fr; } .assistant-settings-moods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .assistant-settings-row { flex-direction: column; gap: 6px; } }
