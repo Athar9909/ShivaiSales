@@ -16,14 +16,14 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test'})));
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});if(p.endsWith('/attachments/a1'))return route.fulfill({headers,contentType:'application/pdf',body:'invalid pdf for fallback test'});if(p.endsWith('/rfqs/r1/lines/l1/discussion')&&req.method()==='POST'){const body=JSON.parse(req.postData());discussionRequests.push(body);line={...line,discussion:[...(line.discussion||[]),{id:'m'+discussionRequests.length,author:'Owner',body:body.body,kind:'question',created_at:new Date().toISOString(),employee_name:'Arjun',status:'answered',response:body.search_web?'A possible online alternative.':'The chair differs in material; compare this alternative.',result:{suggestions:[{id:'p2',name:'Stool',sku:'STOOL',score:28,differences:['Material needs checking.'],availability:4},{id:'p3',name:'Other option',sku:'OTHER',score:null,differences:[]}],sources:body.search_web?[{title:'Vendor listing',url:'https://vendor.example/item'}]:[]}}]};return route.fulfill({headers,json:{data:{status:'answered'}}})}if(p.endsWith('/rfqs/r1/quote/lines/l1')&&req.method()==='PATCH'){const body=JSON.parse(req.postData());requests.push(body);line={...line,price:body.unit_price,price_override:body.unit_price};return route.fulfill({headers,json:{data:{quote:makeQuote()}}})}return route.fulfill({headers,json:{data:p.endsWith('/rfqs/r1')?makeRfq():p.endsWith('/changes')?{version:1,changed:false}:bootstrap}})});
  await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);
- try{await page.getByRole('button',{name:'Edit line',exact:true}).waitFor({timeout:8000})}catch(e){console.error('Page state:',(await page.locator('body').innerText()).slice(0,1200));throw e}
+ try{await page.getByRole('button',{name:'Change details',exact:true}).waitFor({timeout:8000})}catch(e){console.error('Page state:',(await page.locator('body').innerText()).slice(0,1200));throw e}
  assert.equal(await page.locator('.match-product-image img').getAttribute('src'),'https://example.test/catalogue-chair.jpg');
  await page.getByText('2 office chairs, black').waitFor();
  await page.getByText('MATCHED BY SHIVAI VISION').waitFor();
  await page.getByText('55% match estimate').waitFor();
  await page.getByText('Similar overall shape, but the frame differs.').waitFor();
  await page.getByText('A steel frame was requested; the suggested frame is wood.').waitFor();
- await page.getByRole('button',{name:'Other similar products'}).click();
+ await page.getByRole('button',{name:'See other products'}).click();
  const comparison=page.getByRole('dialog',{name:'Other similar products'});
  await comparison.getByText('68% text estimate').waitFor();
  await comparison.getByText('Confirm the dimensions').waitFor();
@@ -37,8 +37,8 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  await page.getByRole('button',{name:'Save price'}).click();
  await page.getByText('Unit price saved for this quotation.').waitFor();
  assert.deepEqual(requests,[{unit_price:80000}]);
- await page.getByRole('button',{name:'Edit line',exact:true}).click();
- await page.getByText('Review this requirement').waitFor();
+ await page.getByRole('button',{name:'Change details',exact:true}).click();
+ await page.getByText('Change this line').waitFor();
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await page.getByLabel('Message your AI team about this item').fill('Is there a closer catalogue match?');
  await page.getByRole('button',{name:'Send to AI'}).click();

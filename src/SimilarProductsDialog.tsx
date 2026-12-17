@@ -28,7 +28,7 @@ export default function SimilarProductsDialog({rfqId,line,canSelect,close}:{rfqI
             {differences.length>0?<ul>{differences.map((difference:string,i:number)=><li key={i}>{difference}</li>)}</ul>:<small>No differences recorded by this text matcher. Verify specifications and images.</small>}
             <div className="similar-product-meta"><span>{typeof candidate.price==='number'?`${currency(candidate.price)} per unit`:'Price not recorded'}</span><span>{typeof availability==='number'?`${number(availability)} available`:'Availability not recorded'}</span></div>
           </div>{canSelect&&<Button type="button" variant={selected===candidate.id?'primary':'secondary'} aria-pressed={selected===candidate.id} onClick={()=>setSelected(candidate.id)}>{selected===candidate.id?<><Check size={14}/>Selected</>:'Select'}</Button>}
-        </div>})}</div>:<div className="notice">No other catalogue suggestions were returned for this item. Use Edit line & match to browse the full catalogue.</div>}
+        </div>})}</div>:<div className="notice">No other catalogue suggestions were returned for this item. Use Match manually or Change product to browse the full catalogue.</div>}
       {!canSelect&&<p className="similar-score-note">This quotation cannot be changed here. Request changes or create a revision first.</p>}
     </div><div className="modal-footer"><Button onClick={close}>Close</Button>{canSelect&&<Button variant="primary" disabled={!selected} onClick={()=>setModal({kind:'line',data:{rfq_id:rfqId,line:{...line,product_id:selected,price_override:null,review:'pending'}}})}>Review selected product</Button>}</div>
   </Modal>;
