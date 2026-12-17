@@ -39,6 +39,8 @@ const shots=process.env.SHOTS;
   const width=await progress.locator('.stage-progress-bar i').evaluate(e=>e.style.width);assert.equal(width,'35%');
   const before=await progress.innerText();await page.waitForTimeout(2100);assert.notEqual(await progress.innerText(),before,'the timer ticks');
   assert.match(await page.locator('.reference-live').innerText(),/Working on 1 RFQ/);assert.match(await page.locator('.reference-updated').innerText(),/Updated|Updating/);
+  // The small "Updating…" / "Updated" label never stretches the header (a clashing class once made it 220px tall).
+  const headerHeight=await page.locator('.reference-operations-title').evaluate(e=>e.getBoundingClientRect().height);assert.ok(headerHeight<90,'header stays compact: '+headerHeight);
   const feed=page.getByLabel('What the AI team just did');assert.match(await feed.innerText(),/Happening now/i);
   assert.match(await feed.locator('li').first().innerText(),/Maya started to extract the requested items\s*RFQ-2612-1070/);assert.match(await feed.locator('li').first().getAttribute('class'),/new/);
   assert.match(await cards.nth(1).locator('.reference-stage').getAttribute('class'),/waiting/,'Arjun is next in line after Maya');

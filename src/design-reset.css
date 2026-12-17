@@ -772,7 +772,7 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .reference-live.busy i, .live-feed-dot { animation: live-dot 1.4s ease-in-out infinite; }
 @keyframes live-dot { 0%,100% { box-shadow: 0 0 0 0 #22a45a66; } 50% { box-shadow: 0 0 0 5px #22a45a00; } }
 .reference-updated { margin-left: 8px; font-size: 11px; color: var(--muted); }
-.reference-updated.loading::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border: 1.5px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
+.reference-updated.is-updating::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border: 1.5px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; }
 .stage-progress { margin-top: 10px; }
 .stage-progress-bar { height: 5px; border-radius: 5px; background: #ffffff26; overflow: hidden; }
 .stage-progress-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #4ade80, #22c55e, #86efac, #22c55e); background-size: 200% 100%; animation: progress-flow 1.6s linear infinite; transition: width .8s ease; }
@@ -812,3 +812,6 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .closest-product-text strong { display: block; font-size: 13px; }
 .closest-product-text small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .closest-product-diff { color: var(--amber) !important; }
+/* "Updating…" / "Updated 5s ago" is one short line and never stretches the header. */
+.reference-operations-title .reference-updated { display: inline-flex; align-items: center; align-self: center; flex: none; height: auto; max-height: 22px; line-height: 1.2; white-space: nowrap; }
+.reference-updated.is-updating::after { flex: none; margin-top: 0; }
