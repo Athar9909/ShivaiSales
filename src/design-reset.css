@@ -712,3 +712,5 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .stuck-technical { margin-top: 12px; font-size: 12px; color: var(--muted); }
 .stuck-technical code { display: block; margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
 .rfq-live-note { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 550; color: var(--text); }
+.stuck-footer { flex-wrap: wrap; row-gap: 10px; }
+.stuck-footer > .flex { flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-left: auto; }

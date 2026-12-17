@@ -14,6 +14,8 @@ const operations={metrics:{running:1,queued:0,completed_today:7,completed_week:2
   attention:[
     stuck('s1','RFQ-2612-1061','matching',help('2 of 4 items have no matching product in your catalogue.')),
     stuck('s2','RFQ-2612-1062','pricing',help('One product has no price.')),
+    // An older backend sent a raw technical error as if the person had to fix it.
+    stuck('s4','RFQ-2612-1064','stock',{kind:'needs_you',title:'ShivAi needs your help',message:"API endpoint '/api/v1/appointment-crm/sales-agent/jobs/s4/start' not found",next:'Press “Retry”.',technical:"API endpoint '/api/v1/appointment-crm/sales-agent/jobs/s4/start' not found"}),
     stuck('s3','RFQ-2612-1063','intake',{kind:'system',title:'Small connection problem on our side',message:'ShivAi lost connection. This is not your mistake. Nothing is lost.',next:'',retry_at:soon,auto_retries:0,technical:'CRM request failed'}),
   ]};
 const types={'.css':'text/css','.js':'application/javascript','.woff2':'font/woff2'};
@@ -37,12 +39,20 @@ const shots=process.env.SHOTS;
   // Popups: only the two that need a person, one by one. The connection problem retries by itself.
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   if(shots)await page.screenshot({path:path.join(shots,'popup-1.png')});
-  assert.match(await dialog.innerText(),/RFQ-2612-1061 is stuck/);assert.match(await dialog.innerText(),/1 of 2/);assert.match(await dialog.innerText(),/What happened\?/);
+  // The popup sits in the middle of the screen, above everything.
+  const box=await page.locator('.modal').first().boundingBox(),view=page.viewportSize();
+  assert.ok(Math.abs(box.x+box.width/2-view.width/2)<4,'popup is centred left to right: '+JSON.stringify({box,view}));
+  assert.ok(box.y>=0&&box.y+box.height<=view.height+1,'popup fits on the screen: '+JSON.stringify({box,view}));
+  assert.equal(await page.evaluate(()=>document.querySelector('.modal-backdrop').parentElement===document.body),true,'popup is not inside a page section');
+  assert.match(await dialog.innerText(),/RFQ-2612-1061 is stuck/);assert.match(await dialog.innerText(),/1 of 3/);assert.match(await dialog.innerText(),/What happened\?/);
+  await dialog.getByRole('button',{name:/Next \(2 more\)/}).click();
+  assert.match(await dialog.innerText(),/RFQ-2612-1062 is stuck/);assert.match(await dialog.innerText(),/2 of 3/);
   await dialog.getByRole('button',{name:/Next \(1 more\)/}).click();
-  assert.match(await dialog.innerText(),/RFQ-2612-1062 is stuck/);assert.match(await dialog.innerText(),/2 of 2/);
+  const raw=await dialog.innerText();assert.match(raw,/RFQ-2612-1064 is stuck/);assert.match(raw,/Small connection problem on our side/);assert.match(raw,/not your mistake/);
+  assert.doesNotMatch(raw.split('Details for support')[0],/API endpoint|appointment-crm/,'no technical text outside the support details');
   await dialog.getByRole('button',{name:/Ask ShivAi to fix it/}).click();
   await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
-  await page.waitForTimeout(500);assert.match(calls.find(c=>typeof c==='string'&&c.includes('RFQ-2612-1062'))||'',/Please help me fix RFQ-2612-1062/);
+  await page.waitForTimeout(500);assert.match(calls.find(c=>typeof c==='string'&&c.includes('RFQ-2612-1064'))||'',/Please help me fix RFQ-2612-1064/);
   // After a reload in the same visit, seen popups do not come back.
   await page.reload();await cards.first().waitFor();await page.waitForTimeout(1500);assert.equal(await page.getByRole('dialog').count(),0);
   // The red sign opens the reason again; Try again calls retry.

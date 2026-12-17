@@ -9,6 +9,15 @@ export const duration=(ms?:number|null)=>{if(ms===null||ms===undefined)return '�
 
 /** True while ShivAi will still retry a connection problem by itself. */
 const autoRetrying=(x:any)=>x?.kind==='system'&&!!x.retry_at;
+/** A technical error is always our own problem, never the customer's or the user's, even when an
+ * older backend sent it without a plain explanation. */
+const TECHNICAL=/no longer has this workflow task|API endpoint .* not found|\/api\/v1\/|service token|unauthori[sz]ed|forbidden|status code \d{3}|CRM request (failed|timed out)|could not be reached|ECONN|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|fetch failed|timed? ?out|bad gateway|service unavailable|rate limit|RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|overloaded/i;
+function plain(x:any,raw?:string){
+  const technical=String(x?.technical||raw||'');
+  if(x?.kind==='system'||!TECHNICAL.test(technical+' '+String(x?.message||'')))return x;
+  return {...(x||{}),kind:'system',title:'Small connection problem on our side',message:'ShivAi lost connection while working on this. This is not your mistake. Nothing is lost.',next:'Press “Try again”. ShivAi will start again from this step.',retry_at:null,technical};
+}
+const withPlain=(v:any)=>v&&{...v,attention:Array.isArray(v.attention)?v.attention.map((a:any)=>({...a,explain:plain(a.explain,a.attention?.issues?.[0]||a.error)})):v.attention};
 const clock=(iso:string)=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 /** What happened, why, and what to do next, in plain words. */
 function AttentionText({x,fallback}:{x:any;fallback?:string}){
@@ -41,7 +50,7 @@ function StuckPopup({a,index,total,remaining,employee,busy,canEdit:editor,onRetr
     <h3>What can you do?</h3><p>{auto?`Nothing right now. ShivAi will try again by itself at ${clock(x.retry_at)}. If you want, press “Try again” now.`:x?.next||'Press “Try again”, or open the RFQ and fix it.'}</p>
     <ul className="stuck-options"><li><b>Try again</b> – ShivAi starts again from this step.</li><li><b>Fix it myself</b> – opens the RFQ so you can change it.</li><li><b>Ask ShivAi to fix it</b> – the assistant looks at the problem with you.</li></ul>
     {x?.technical&&<details className="stuck-technical"><summary>Details for support</summary><code>{x.technical}</code></details>}
-  </div><div className="modal-footer"><Button variant="ghost" onClick={onLater}>{remaining>1?`Next (${remaining-1} more)`:'Close'}</Button><span className="flex"><Button onClick={onAsk}><Sparkles size={15}/>Ask ShivAi to fix it</Button><Button onClick={onFix}><Pencil size={15}/>Fix it myself</Button>{editor&&<Button variant="primary" busy={busy===a.job_id+'retry'} onClick={onRetry}><RotateCcw size={15}/>Try again</Button>}</span></div></Modal>;
+  </div><div className="modal-footer stuck-footer"><Button variant="ghost" onClick={onLater}>{remaining>1?`Next (${remaining-1} more)`:'Close'}</Button><span className="flex"><Button onClick={onAsk}><Sparkles size={15}/>Ask ShivAi to fix it</Button><Button onClick={onFix}><Pencil size={15}/>Fix it myself</Button>{editor&&<Button variant="primary" busy={busy===a.job_id+'retry'} onClick={onRetry}><RotateCcw size={15}/>Try again</Button>}</span></div></Modal>;
 }
 
 const STEP_STATUS:Record<string,string>={completed:'Done',running:'Working',retrying:'Retrying',failed:'Needs attention',pending:'Waiting'};
@@ -56,7 +65,7 @@ const badgeFor=(status:string)=>status==='needs_attention'||status==='failed'?'f
  */
 function useOperations(){const {revision,data}=useApp();const [value,setValue]=useState<any>(null),[error,setError]=useState('');const [tick,setTick]=useState(0);
   const working=Boolean(data?.jobs.some(j=>['queued','dispatching','running'].includes(j.status)));
-  useEffect(()=>{let active=true,loading=false;const load=()=>{if(loading||document.visibilityState!=='visible')return;loading=true;api('/operations').then(v=>{if(active){setValue(v);setError('')}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{loading=false})};load();const timer=working?setInterval(load,10000):0;return()=>{active=false;if(timer)clearInterval(timer)}},[revision,tick,working]);
+  useEffect(()=>{let active=true,loading=false;const load=()=>{if(loading||document.visibilityState!=='visible')return;loading=true;api('/operations').then(v=>{if(active){setValue(withPlain(v));setError('')}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{loading=false})};load();const timer=working?setInterval(load,10000):0;return()=>{active=false;if(timer)clearInterval(timer)}},[revision,tick,working]);
   return {value,error,reload:()=>setTick(t=>t+1)}}
 
 function StagePath({steps}:{steps:any[]}){return <div className="operation-stage-path">{steps.map((s,i)=><span key={s.key} className={s.status==='completed'?'done':['running','retrying'].includes(s.status)?'current':s.status==='failed'?'failed':''} title={s.label+' · '+(STEP_STATUS[s.status]||s.status)}>{s.status==='completed'?<Check size={11}/>:s.status==='failed'?<X size={11}/>:<i/>}{s.employee}{i<steps.length-1&&<ChevronRight size={10}/>}</span>)}</div>}
@@ -107,7 +116,7 @@ export default function LiveOperations({children}:{children?:React.ReactNode}){c
 
 /** One workflow's full story: each step, who did it, the monitor's verdicts and every event. */
 export function WorkflowDialog({jobId,onChange,close}:{jobId:string;onChange?:()=>void;close:()=>void}){const {data,navigate,toast,refresh}=useApp();const [wf,setWf]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[log,setLog]=useState(false);
-  const load=()=>api('/workflows/'+jobId).then(setWf).catch(e=>setError(e.message));useEffect(()=>{load()},[jobId]);
+  const load=()=>api('/workflows/'+jobId).then((w:any)=>setWf(w&&{...w,explain:plain(w.explain,w.attention?.issues?.[0]||w.error)})).catch(e=>setError(e.message));useEffect(()=>{load()},[jobId]);
   async function act(verb:'retry'|'dismiss'){setBusy(verb);try{const r=await api('/workflows/'+jobId+'/'+verb,{});toast(verb==='retry'?r.message:'Workflow dismissed.');await load();onChange?.();await refresh()}catch(e:any){toast(e.message,true)}finally{setBusy('')}}
   const stopped=wf&&['needs_attention','paused','failed','awaiting_review','manual'].includes(wf.status);const canManual=canEdit(data.user.role)&&(!data.user.designation_access||data.user.designation_access.modules.includes('rfqs'));
   async function manual(){if(!wf?.rfq)return;if(wf.status==='manual'){close();navigate('/rfqs/'+wf.rfq.id+'?manual=1');return}setBusy('manual');try{const result=await api('/workflows/'+jobId+'/manual',{});await refresh();close();navigate('/rfqs/'+result.rfq_id+'?manual=1')}catch(e:any){toast(e.message,true)}finally{setBusy('')}}
