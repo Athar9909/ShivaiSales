@@ -10,7 +10,8 @@ const stuck=(id,number,stage,explain)=>({job_id:id,rfq_id:'r'+id,number,customer
 const help=(msg)=>({kind:'needs_you',title:'ShivAi needs your help',message:msg,next:'Open the RFQ and fix the problem. Then press “Try again”.',retry_at:null,auto_retries:0,technical:msg});
 const operations={metrics:{running:1,queued:0,completed_today:7,completed_week:20,average_ms:0},recent:[],triage:{received_today:10,requirements_today:10,filtered_today:0,awaiting_pickup:0},monitor:{employee:{name:'Vera'},checks_today:0,retries_today:0,escalated_today:3,max_attempts:3},
   employees:[emp('e1','Maya','RFQ Intake Specialist','intake','working','Extract the requested items · RFQ-2612-1070'),emp('e2','Arjun','Product & Matching Specialist','matching','available','Ready for the next RFQ'),emp('e3','Nora','Quotation Specialist','quotation','available','Ready for the next RFQ'),emp('e4','Vera','Workflow Monitor','monitor','working','Watching 1 workflow')],
-  active:[{job_id:'a1',rfq_id:'ra1',number:'RFQ-2612-1070',customer:'Acme',subject:'Desks',status:'running',stage:'extraction',stage_label:'Extract the requested items',employee:'Maya',steps:[]}],
+  active:[{job_id:'a1',rfq_id:'ra1',number:'RFQ-2612-1070',customer:'Acme',subject:'Desks',status:'running',stage:'extraction',stage_label:'Extract the requested items',employee:'Maya',steps:[],progress:35,remaining_ms:120000,stage_started_at:new Date(Date.now()-14000).toISOString()}],
+  feed:[{id:'f1',at:new Date(Date.now()-3000).toISOString(),type:'stage_started',rfq_id:'ra1',rfq_number:'RFQ-2612-1070',text:'Maya started to extract the requested items'},{id:'f2',at:new Date(Date.now()-90000).toISOString(),type:'completed',rfq_id:'ra2',rfq_number:'RFQ-2612-1069',text:'Workflow finished. Ready for your review'}],
   attention:[
     stuck('s1','RFQ-2612-1061','matching',help('2 of 4 items have no matching product in your catalogue.')),
     stuck('s2','RFQ-2612-1062','pricing',help('One product has no price.')),
@@ -33,6 +34,13 @@ const shots=process.env.SHOTS;
   const cards=page.locator('.reference-stage-wrap');await cards.first().waitFor();
   // Cards: Maya works (black), Arjun is next (waiting), stuck steps carry the red sign.
   assert.match(await cards.nth(0).locator('.reference-stage').getAttribute('class'),/working/);
+  // Something is really happening: a live timer and progress on the working card, a live header and a feed.
+  const progress=cards.nth(0).locator('.stage-progress');assert.match(await progress.innerText(),/Working for 0:1\d · about 2 min left/);
+  const width=await progress.locator('.stage-progress-bar i').evaluate(e=>e.style.width);assert.equal(width,'35%');
+  const before=await progress.innerText();await page.waitForTimeout(2100);assert.notEqual(await progress.innerText(),before,'the timer ticks');
+  assert.match(await page.locator('.reference-live').innerText(),/Working on 1 RFQ/);assert.match(await page.locator('.reference-updated').innerText(),/Updated|Updating/);
+  const feed=page.getByLabel('What the AI team just did');assert.match(await feed.innerText(),/Happening now/i);
+  assert.match(await feed.locator('li').first().innerText(),/Maya started to extract the requested items\s*RFQ-2612-1070/);assert.match(await feed.locator('li').first().getAttribute('class'),/new/);
   assert.match(await cards.nth(1).locator('.reference-stage').getAttribute('class'),/waiting/,'Arjun is next in line after Maya');
   assert.doesNotMatch(await page.locator('.reference-stage.checkpoint').getAttribute('class'),/waiting/,'people are not next while Nora is not working');
   assert.match(await cards.nth(2).locator('.reference-stage').getAttribute('class'),/problem/,'Nora has a stuck RFQ');

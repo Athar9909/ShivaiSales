@@ -64,7 +64,7 @@ export default function App(){
   useEffect(()=>{if(!hasMailbox)return;let stopped=false,running=false,missing=false;
     const pull=async()=>{if(stopped||running||missing||document.visibilityState!=='visible')return;running=true;
       try{const result=await api<{added?:number}>('/inbox/refresh',{});if(result?.added&&!stopped)await refresh()}catch(error:any){if(error?.status===404)missing=true}finally{running=false}};
-    pull();const timer=window.setInterval(pull,60000);
+    pull();const timer=window.setInterval(pull,20000);
     const shown=()=>{if(document.visibilityState==='visible')pull()};document.addEventListener('visibilitychange',shown);window.addEventListener('focus',shown);
     return()=>{stopped=true;window.clearInterval(timer);document.removeEventListener('visibilitychange',shown);window.removeEventListener('focus',shown)}},[hasMailbox,refresh]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();setModal({kind:'search'})}if(e.key==='Escape'){setDrawer(false);setAccount(false);setTopAccount(false);setNotifications(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[]);
