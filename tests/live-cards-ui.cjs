@@ -34,6 +34,7 @@ const shots=process.env.SHOTS;
   // Cards: Maya works (black), Arjun is next (waiting), stuck steps carry the red sign.
   assert.match(await cards.nth(0).locator('.reference-stage').getAttribute('class'),/working/);
   assert.match(await cards.nth(1).locator('.reference-stage').getAttribute('class'),/waiting/,'Arjun is next in line after Maya');
+  assert.doesNotMatch(await page.locator('.reference-stage.checkpoint').getAttribute('class'),/waiting/,'people are not next while Nora is not working');
   assert.match(await cards.nth(2).locator('.reference-stage').getAttribute('class'),/problem/,'Nora has a stuck RFQ');
   assert.equal(await page.locator('.stage-alert').count(),3,'red sign on intake, matching and quote cards');
   // Popups: only the two that need a person, one by one. The connection problem retries by itself.
@@ -59,6 +60,13 @@ const shots=process.env.SHOTS;
   await cards.nth(0).locator('.stage-alert').click();await dialog.waitFor();assert.match(await dialog.innerText(),/RFQ-2612-1063 is stuck/);assert.match(await dialog.innerText(),/try again by itself at \d\d:\d\d/);
   await dialog.getByRole('button',{name:/^Try again$/}).click();await page.waitForTimeout(500);assert.ok(calls.some(c=>c==='/api/v1/sales/workflows/s3/retry'));
   if(shots){await page.getByRole('dialog').count()&&await page.keyboard.press('Escape');await page.locator('.reference-operations').screenshot({path:path.join(shots,'cards.png')})}
+  // Nothing running: an RFQ is only lined up and the backend calls later employees "queued". No card is yellow or black.
+  operations.employees=operations.employees.map(e=>({...e,status:e.name==='Maya'||e.name==='Vera'?'available':'queued',task:e.name==='Maya'||e.name==='Vera'?'Ready for the next RFQ':'1 RFQ waiting'}));
+  operations.active=[{...operations.active[0],status:'dispatching'}];operations.attention=[];
+  await page.reload();await cards.first().waitFor();await page.waitForTimeout(800);
+  assert.equal(await page.locator('.reference-stage.waiting,.reference-stage.working').count(),0,'no yellow or black card when nothing is running');
+  assert.match(await cards.nth(1).innerText(),/Ready for the next RFQ/);assert.doesNotMatch(await cards.nth(1).innerText(),/Waiting/);
+  if(shots)await page.locator('.reference-operations').screenshot({path:path.join(shots,'cards-idle.png')});
   console.log('PASS: working, waiting and stuck cards; stuck RFQs pop up one by one in easy words, with Try again and Ask ShivAi.');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
