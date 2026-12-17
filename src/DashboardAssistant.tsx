@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowUp,Bot,Check,FileText,Loader2,Mail,Mic,Paperclip,RotateCcw,Settings2,ShieldCheck,Square,UserPlus,Volume2,VolumeX,Workflow,X} from 'lucide-react';
+import {ArrowUp,Bot,Check,FileText,Loader2,Mail,Mic,Paperclip,Power,RotateCcw,Settings2,ShieldCheck,Square,Trash2,UserPlus,Volume2,VolumeX,Workflow,X} from 'lucide-react';
 import AssistantSettings from './AssistantSettings';
 import {api,fileUrl} from './api';
 import {useApp} from './components';
@@ -13,7 +13,7 @@ type Reply={answer:string;steps?:Step[];files?:FileRef[];suggestions?:string[];a
 
 const greeting='Hi, I’m ShivAi. Ask me anything about your RFQs, customers, stock or inbox, or tell me what to get done.';
 const suggestions=['What needs my attention today?','Follow up with customers whose quotations are waiting','Create an AI employee to handle new enquiries'];
-const icons:Record<string,React.ReactNode>={send_email:<Mail size={17}/>,save_email_draft:<Mail size={17}/>,create_employee:<UserPlus size={17}/>,start_rfq_from_email:<Workflow size={17}/>,restart_rfq_workflow:<RotateCcw size={17}/>};
+const icons:Record<string,React.ReactNode>={send_email:<Mail size={17}/>,save_email_draft:<Mail size={17}/>,create_employee:<UserPlus size={17}/>,start_rfq_from_email:<Workflow size={17}/>,restart_rfq_workflow:<RotateCcw size={17}/>,set_employee_active:<Power size={17}/>,delete_employee:<Trash2 size={17}/>};
 
 /** Shows the model's **bold** as bold instead of star marks; everything else stays plain text. */
 function Rich({text}:{text:string}){return <>{text.split(/\*\*([^*\n]+)\*\*/g).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part)}</>}
@@ -23,6 +23,7 @@ function Preview({action}:{action:Action}){
  if(action.name==='send_email'||action.name==='save_email_draft')return <><Details rows={[['From',p.from],['To',p.to],['Subject',p.subject],['Replying to',p.in_reply_to]]}/><pre className="assistant-proposal-text">{p.body}</pre></>;
  if(action.name==='create_employee')return <><Details rows={[['Type',p.kind==='voice'?'Voice employee':'Digital employee'],['Name',p.name],['Role',p.title],['Voice',p.kind==='voice'?`${p.voice} · ${p.language}`:''],['Industry',p.industry]]}/><p>{p.use_case}</p></>;
  if(action.name==='start_rfq_from_email')return <Details rows={[['From',p.from],['Subject',p.subject]]}/>;
+ if(action.name==='set_employee_active'||action.name==='delete_employee')return <><Details rows={[['Employee',p.employee],['Role',p.title],['Type',`${p.kind}${p.built_in?' (built-in)':''}`],['Change',action.name==='delete_employee'?'Delete':p.change]]}/><p className={action.name==='delete_employee'?'assistant-proposal-warning':''}>{p.effect}</p></>;
  if(action.name==='restart_rfq_workflow')return <Details rows={[['RFQ',p.rfq],['Subject',p.subject],['Stopped at',p.stage],['Reason',p.reason]]}/>;
  return <Details rows={Object.entries(p)}/>;
 }
