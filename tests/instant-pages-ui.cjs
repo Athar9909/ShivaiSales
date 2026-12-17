@@ -26,6 +26,12 @@ const server=http.createServer((req,res)=>{const name=req.url.startsWith('/asset
   // Leave and come back: the saved copy shows at once, before the slow API answers.
   await page.evaluate(()=>{location.hash='/today'});await page.waitForTimeout(300);
   let t=Date.now();await page.evaluate(()=>{location.hash='/activity'});await page.getByText('firstsaved').waitFor({timeout:400});assert.ok(Date.now()-t<400,'opens instantly on return');
+  // A new page opens at the top; a change inside the same page keeps the place.
+  await page.evaluate(()=>{document.body.style.minHeight='6000px';window.scrollTo(0,1500)});await page.waitForTimeout(100);
+  await page.evaluate(()=>{location.hash='/rfqs'});await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.scrollY),0,'a new page opens at the top');
+  await page.evaluate(()=>window.scrollTo(0,1500));await page.evaluate(()=>{location.hash='/rfqs?view=attention'});await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(()=>window.scrollY),1500,'changing a filter on the same page keeps the place');
+  await page.evaluate(()=>{document.body.style.minHeight='';location.hash='/activity'});await page.getByText('firstsaved').waitFor();
   // Something changes on the server: the page updates by itself.
   events=[event('a2','newfromsrv000'),...events];version=2;
   await page.getByText('newfromsrv').waitFor({timeout:20000});

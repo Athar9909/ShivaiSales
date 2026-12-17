@@ -33,6 +33,9 @@ export default function App(){
     catch(error:any){if(error.status===401||!shown){setData(null);void clearCache()}if(error.status!==401&&!shown)setStartupError(error.message||'The workspace could not be reached.');if(shown&&error.status!==401)setToast({message:'Showing your last saved data. The latest could not be loaded yet.',error:true})}
     finally{setLoading(false)}},[refresh]);
   useEffect(()=>{initialize();const expired=()=>{void clearCache();setData(null);setLoading(false)};const change=()=>setRoute(location.hash.slice(1)||'/today');window.addEventListener('session-expired',expired);window.addEventListener('hashchange',change);return()=>{window.removeEventListener('session-expired',expired);window.removeEventListener('hashchange',change)}},[initialize]);
+  // A new page or module opens at the top. Changes inside a page (?email=…, ?tab=…) keep the place.
+  const pagePath=route.split('?')[0];
+  useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant' as ScrollBehavior})},[pagePath]);
   useEffect(()=>{document.documentElement.dataset.theme='light';localStorage.setItem('shivai-theme','light')},[]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),4500);return()=>clearTimeout(timer)},[toast]);
   // While the tab is visible, ask the API whether anything changed (a tiny request) and reload the workspace only when it did:
