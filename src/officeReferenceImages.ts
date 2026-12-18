@@ -90,5 +90,10 @@ export function selectOfficeReference(index:OfficeReferenceIndex,hint:Hint){
     return Boolean(image.paragraph&&matches(image.paragraph));
   });
   const verified=Boolean(exact||(!index.sheets.length&&related.length));
-  return {related,selected:verified&&related.length===1&&(!related[0].sheet||related[0].fromRow===target)?related[0]:null,verified,row:exact?.row??hint.row,sheet:selectedSheet};
+  // One picture: that one. Several touch the row: the one that starts on this very row belongs to it, while the others
+  // are taller pictures that begin on the rows above and belong to those items.
+  const starting=related.filter(image=>image.sheet&&image.fromRow===target);
+  const only=related.length===1&&(!related[0].sheet||related[0].fromRow===target)?related[0]:null;
+  const selected=verified?(only||(related.length>1&&starting.length===1?starting[0]:null)):null;
+  return {related,selected,verified,row:exact?.row??hint.row,sheet:selectedSheet};
 }

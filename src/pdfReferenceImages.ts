@@ -23,7 +23,16 @@ async function imageBounds(pdfjs:any,page:any,viewport:any):Promise<Box[]>{
       if(w>=32&&h>=32&&w*h>=viewport.width*viewport.height*.005&&w*h<viewport.width*viewport.height*.85&&!boxes.some(b=>Math.abs(b.x-x)<4&&Math.abs(b.y-y)<4&&Math.abs(b.w-w)<4&&Math.abs(b.h-h)<4))boxes.push({x,y,w,h});
     }
   }
-  return boxes.sort((a,b)=>a.y-b.y||a.x-b.x).slice(0,24);
+  return readingOrder(boxes).slice(0,24);
+}
+
+/** Pictures in the order a person reads the page: row by row, left to right. Pictures whose middles are close
+ * in height belong to one row, so a few pixels of difference never swap two neighbours. */
+export function readingOrder(boxes:Box[]):Box[]{
+  if(boxes.length<2)return [...boxes];
+  const tolerance=Math.min(...boxes.map(b=>b.h))*.5,byTop=[...boxes].sort((a,b)=>(a.y+a.h/2)-(b.y+b.h/2)),rows:Box[][]=[];
+  for(const box of byTop){const row=rows[rows.length-1],mid=box.y+box.h/2;if(row&&Math.abs(mid-row.reduce((n,b)=>n+b.y+b.h/2,0)/row.length)<=tolerance)row.push(box);else rows.push([box])}
+  return rows.flatMap(row=>row.sort((a,b)=>a.x-b.x));
 }
 
 /** Centres grouped into rows (or columns) of pictures that sit at about the same height (or place). */
@@ -33,6 +42,19 @@ function lines(values:number[],tolerance:number){
   return centres;
 }
 const place=(centres:number[],value:number)=>centres.reduce((best,c,i)=>Math.abs(c-value)<Math.abs(centres[best]-value)?i:best,0);
+
+const ORDINALS=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+/** "first image", "3rd picture", "Image 2", "picture #4", "photo no. 5": the number of the picture the note names, from 1. */
+export function pictureNumber(text:string):number|null{
+  const lower=text.toLowerCase();
+  const noun='(?:image|picture|photo|pic|img|figure|fig)s?';
+  const word=lower.match(new RegExp('\\b('+ORDINALS.join('|')+')\\s+'+noun+'\\b'));
+  if(word)return ORDINALS.indexOf(word[1])+1;
+  const short=lower.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)\\s+'+noun+'\\b'));
+  if(short)return Number(short[1]);
+  const plain=lower.match(new RegExp('\\b'+noun.replace('s?','')+'\\.?\\s*(?:no\\.?|number|nr\\.?|#|n°)?\\s*(\\d{1,2})\\b'));
+  return plain?Number(plain[1]):null;
+}
 
 /** Select a crop only when the extracted source note identifies its position. */
 export function suggestedCrop(boxes:Box[],note:string,width:number,height:number):number|null{
@@ -61,10 +83,8 @@ export function suggestedCrop(boxes:Box[],note:string,width:number,height:number
     });
     return best;
   }
-  const ordinal=text.match(/\b(first|second|third|fourth|1st|2nd|3rd|4th)\s+(?:image|picture|photo)\b/);
-  const index=ordinal?['first','second','third','fourth'].indexOf(ordinal[1]): -1;
-  const numeric=ordinal?['1st','2nd','3rd','4th'].indexOf(ordinal[1]):-1;
-  const chosen=index>=0?index:numeric;
+  const number=pictureNumber(text);
+  const chosen=number===null?-1:number-1;
   return chosen>=0&&chosen<boxes.length?chosen:null;
 }
 

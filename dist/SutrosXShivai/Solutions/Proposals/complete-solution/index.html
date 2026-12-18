@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Proposal 2: Complete solution · ShivAI x Sutros</title>
+<meta name="description" content="Proposal 2: ShivAI runs the full follow-up engine across WhatsApp, email and voice for all 14 Sutros use cases, with a shared workspace, signals and dashboards.">
+<meta name="theme-color" content="#111214">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/SutrosXShivai/Solutions/Proposals/assets/site.css">
+<script src="/SutrosXShivai/Solutions/Proposals/assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="/SutrosXShivai/Solutions/Proposals">
+<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="#ff4f00"><rect x="2" y="10" width="2.6" height="4" rx="1.3"/><rect x="6.2" y="7" width="2.6" height="10" rx="1.3"/><rect x="10.4" y="3.5" width="2.6" height="17" rx="1.3"/><rect x="14.6" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.8" y="10.5" width="2.6" height="3" rx="1.3"/></g></svg></span>
+<span>ShivAI <em>×</em> Sutros<small>Voice automation proposal</small></span>
+</a>
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#menu"/></svg>Menu</button>
+<nav id="nav" class="nav" aria-label="Proposal pages">
+<a href="/SutrosXShivai/Solutions/Proposals"><small>Overview</small>Requirements</a>
+<a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline"><small>Proposal 1</small>Voice integration</a>
+<a href="/SutrosXShivai/Solutions/Proposals/complete-solution" aria-current="page"><small>Proposal 2</small>Complete solution</a>
+</nav>
+</div>
+</header>
+
+<nav class="subnav" aria-label="Sections on this page">
+<div class="wrap">
+<a href="#includes">What's included</a><a href="#architecture">Architecture</a><a href="#lifecycle">Lifecycle</a><a href="#sequence">Sequences</a><a href="#signals">Signals</a><a href="#workspace">Workspace</a><a href="#roadmap">Roadmap</a><a href="#compare">Compare</a><a href="#coverage">Requirements</a><a href="#next">Next steps</a>
+</div>
+</nav>
+
+<main>
+<section class="hero">
+<div class="wrap">
+<div>
+<span class="eyebrow"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#layers"/></svg>Proposal 2 · Complete solution</span>
+<h1>One automation layer for every follow-up, <span class="acc">from first enquiry to renewal</span></h1>
+<p class="lead">Proposal 2 brings all 14 use cases into one system. ShivAI runs the WhatsApp, email and voice sequence, keeps a shared workspace for leads, demos, proposals and client health, and turns signals from your other systems into the right call at the right time.</p>
+<div class="stats">
+<div><b>14</b>use cases covered</div>
+<div><b>3</b>channels, one sequence</div>
+<div><b>1</b>shared workspace</div>
+<div><b>3</b>phases to full rollout</div>
+</div>
+<div class="btns">
+<a class="btn" href="#architecture">See the architecture</a>
+<a class="btn ghost" href="#roadmap">Roadmap</a>
+</div>
+</div>
+<svg class="orbit" viewBox="0 0 400 400" role="img" aria-label="ShivAI at the centre, connected to WhatsApp, email, voice, your CRM, billing, and usage and support systems.">
+<circle class="ring" cx="200" cy="200" r="140"/>
+<line class="spoke" x1="200" y1="200" x2="200" y2="60"/>
+<line class="spoke" x1="200" y1="200" x2="321.2" y2="130"/>
+<line class="spoke" x1="200" y1="200" x2="321.2" y2="270"/>
+<line class="spoke" x1="200" y1="200" x2="200" y2="340"/>
+<line class="spoke" x1="200" y1="200" x2="78.8" y2="270"/>
+<line class="spoke" x1="200" y1="200" x2="78.8" y2="130"/>
+<circle class="core" cx="200" cy="200" r="70"/>
+<circle class="core-ring" cx="200" cy="200" r="80"/>
+<g fill="#ff4f00"><rect x="174" y="166" width="6" height="14" rx="3"/><rect x="184" y="160" width="6" height="26" rx="3"/><rect x="194" y="154" width="6" height="38" rx="3"/><rect x="204" y="160" width="6" height="26" rx="3"/><rect x="214" y="166" width="6" height="14" rx="3"/></g>
+<text class="ct" x="200" y="220">ShivAI</text>
+<text class="cs" x="200" y="238">automation layer</text>
+<circle class="on" cx="200" cy="60" r="38"/><text x="200" y="64">WhatsApp</text>
+<circle class="on" cx="321.2" cy="130" r="38"/><text x="321.2" y="134">Email</text>
+<circle class="on" cx="321.2" cy="270" r="38" style="fill:#111214;stroke:#ff4f00"/><text x="321.2" y="274" style="fill:#ff8a52">Voice</text>
+<circle class="on" cx="200" cy="340" r="38"/><text x="200" y="344">Your CRM</text>
+<circle class="on" cx="78.8" cy="270" r="38"/><text x="78.8" y="274">Billing</text>
+<circle class="on" cx="78.8" cy="130" r="38"/><text x="78.8" y="127">Usage &amp;</text><text x="78.8" y="142">support</text>
+</svg>
+</div>
+</section>
+
+<section class="sec" id="includes">
+<div class="wrap">
+<div class="head">
+<span class="kicker">What's included</span>
+<h2>Everything in Proposal 1, plus the engine around it</h2>
+<p class="lead">The voice pipeline from Proposal 1 sits at the centre. Proposal 2 adds the channels, workspace and signals that decide when each call should happen.</p>
+</div>
+<div class="callout" style="margin:0 0 18px"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg><p><b>From Proposal 1:</b> voice agents in English, Hindi and Hinglish, trigger API and outcome webhook, compliance gate, retry engine, human handoff, call dashboard. <a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">See details</a></p></div>
+<div class="grid" style="--min:280px">
+<div class="card feature"><span class="num">+1</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></div><h3>WhatsApp and email sequences</h3><p>Approved templates and emails sent by ShivAI, with delivery, read and reply tracking. A reply on any channel stops the sequence.</p></div>
+<div class="card feature"><span class="num">+2</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#kanban"/></svg></div><h3>Pipeline workspace</h3><p>Leads, demos, proposals and tasks in one view, with every message and call on each contact's timeline, synced to your CRM.</p></div>
+<div class="card feature"><span class="num">+3</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#cal"/></svg></div><h3>Demo booking</h3><p>Live slots from your team's calendars, offered on calls and WhatsApp, with confirmations and no-show detection.</p></div>
+<div class="card feature"><span class="num">+4</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#rupee"/></svg></div><h3>Operations chases</h3><p>Payments, onboarding items and content approvals, each named exactly on the call, with internal tasks when the delay is yours.</p></div>
+<div class="card feature"><span class="num">+5</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#pulse"/></svg></div><h3>Client-health signals</h3><p>Usage, feedback scores, tickets and renewal dates become triggers for adoption, recovery and renewal calls.</p></div>
+<div class="card feature"><span class="num">+6</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chart"/></svg></div><h3>Dashboards and reports</h3><p>Reply rate, outcomes per 100 contacts and cost per outcome, by use case and channel.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec dark" id="architecture">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Platform architecture</span>
+<h2>Six layers, one system</h2>
+<p class="lead">Channels on top, connectors and data foundations underneath. The orchestration layer decides who is contacted, on which channel, and when.</p>
+</div>
+<div class="layers">
+<div class="layer"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></span><div><h4>Channels</h4><small>Where contacts are reached</small></div></div><div class="chips"><span>WhatsApp</span><span>Email</span><span>Voice calls</span><span>Website forms</span><span>Missed calls</span></div></div>
+<div class="layer hl"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#zap"/></svg></span><div><h4>Orchestration</h4><small>When and how to follow up</small></div></div><div class="chips"><span>Triggers and timers</span><span>Multi-channel sequences</span><span>Stop rules</span><span>Compliance gate</span><span>Retry engine</span><span>Handoff routing</span></div></div>
+<div class="layer"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#spark"/></svg></span><div><h4>Intelligence</h4><small>Conversations and judgement</small></div></div><div class="chips"><span>Hinglish voice agent</span><span>Message drafting</span><span>Summaries and dispositions</span><span>Signal scoring</span></div></div>
+<div class="layer"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#kanban"/></svg></span><div><h4>Workspace</h4><small>What your team sees</small></div></div><div class="chips"><span>Leads and pipeline</span><span>Demos and calendar</span><span>Proposals</span><span>Tasks and handoffs</span><span>Client health</span><span>Dashboards</span></div></div>
+<div class="layer"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#plug"/></svg></span><div><h4>Connectors</h4><small>Your systems in and out</small></div></div><div class="chips"><span>Your CRM</span><span>Calendars</span><span>Billing</span><span>Product usage</span><span>Support desk</span><span>API and webhooks</span></div></div>
+<div class="layer"><div class="lh"><span class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#lock"/></svg></span><div><h4>Foundation</h4><small>Trust and control</small></div></div><div class="chips"><span>Data stored in India</span><span>Access by role</span><span>Encrypted storage</span><span>Suppression list</span><span>DPA and retention</span></div></div>
+</div>
+</div>
+</section>
+
+<section class="sec alt" id="lifecycle">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Lifecycle coverage</span>
+<h2>Every stage, every channel, all 14 use cases</h2>
+<p class="lead">What ShivAI does at each stage of the customer journey, and on which channel.</p>
+</div>
+<div class="chips" style="margin-bottom:18px"><span class="tag wa">WhatsApp</span><span class="tag em">Email</span><span class="tag vo">Voice</span><span class="tag tk">Task</span><span class="tag sg">Signal</span></div>
+<div class="grid" style="--min:320px">
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#users"/></svg></span><div><h3 style="margin:0">Lead</h3><span class="mute" style="font-size:13.5px">Enquiries, callbacks, events</span></div></header>
+<ul class="auto">
+<li><span class="tag wa">WhatsApp</span>Instant reply with demo slots</li>
+<li><span class="tag vo">Voice</span>Callback within 15 min; hot leads at 15–30 min without a reply</li>
+<li><span class="tag vo">Voice</span>Silent leads after the sequence ends; reason recorded</li>
+<li><span class="tag vo">Voice</span>Event leads with consent, 2 days after the event</li>
+</ul>
+<div class="ucs"><b class="p1">1</b><b class="p1">2</b><b class="p2">6</b><b class="p2">7</b></div></article>
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#cal"/></svg></span><div><h3 style="margin:0">Demo</h3><span class="mute" style="font-size:13.5px">Booked, attended, missed</span></div></header>
+<ul class="auto">
+<li><span class="tag wa">WhatsApp</span>Confirmation the day before</li>
+<li><span class="tag vo">Voice</span>Call if unconfirmed; recovery within 1 hour of a no-show</li>
+<li><span class="tag vo">Voice</span>Feedback within 24 hours; next step agreed</li>
+<li><span class="tag em">Email</span>Recap with the agreed next step</li>
+</ul>
+<div class="ucs"><b class="p1">3</b><b class="p1">4</b></div></article>
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg></span><div><h3 style="margin:0">Proposal</h3><span class="mute" style="font-size:13.5px">Sent, awaiting a decision</span></div></header>
+<ul class="auto">
+<li><span class="tag em">Email</span>Proposal sent and tracked</li>
+<li><span class="tag wa">WhatsApp</span>Short nudge with a contact for questions</li>
+<li><span class="tag vo">Voice</span>Day 3 without a reply: receipt, questions, decision date</li>
+<li><span class="tag tk">Task</span>Call with your sales lead if requested</li>
+</ul>
+<div class="ucs"><b class="p1">5</b></div></article>
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#rupee"/></svg></span><div><h3 style="margin:0">Onboarding and billing</h3><span class="mute" style="font-size:13.5px">Setup, approvals, payments</span></div></header>
+<ul class="auto">
+<li><span class="tag wa">WhatsApp</span>Payment reminder; voice 2 working days later if unpaid</li>
+<li><span class="tag vo">Voice</span>Onboarding item 3 days overdue, named exactly</li>
+<li><span class="tag vo">Voice</span>Content waiting 3 working days at one stage</li>
+<li><span class="tag tk">Task</span>Internal task when the delay is on your side</li>
+</ul>
+<div class="ucs"><b class="p2">8</b><b class="p2">9</b><b class="p2">10</b></div></article>
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#pulse"/></svg></span><div><h3 style="margin:0">Live client</h3><span class="mute" style="font-size:13.5px">Usage, feedback, issues</span></div></header>
+<ul class="auto">
+<li><span class="tag sg">Signal</span>Usage drop or repeated errors → adoption call</li>
+<li><span class="tag vo">Voice</span>Feedback at 30 days, then quarterly</li>
+<li><span class="tag vo">Voice</span>Score 3 or below → recovery call</li>
+<li><span class="tag tk">Task</span>Client success call booked within 24 hours</li>
+</ul>
+<div class="ucs"><b class="p3">11</b><b class="p3">12</b><b class="p3">13</b></div></article>
+<article class="card stagecard"><header><span class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#refresh"/></svg></span><div><h3 style="margin:0">Renewal</h3><span class="mute" style="font-size:13.5px">90, 60 and 30 days out</span></div></header>
+<ul class="auto">
+<li><span class="tag vo">Voice</span>Check-ins shaped by usage, feedback and open issues</li>
+<li><span class="tag tk">Task</span>Risk flag to the account owner</li>
+<li><span class="tag sg">Signal</span>Stops as soon as renewal is confirmed</li>
+</ul>
+<div class="ucs"><b class="p3">14</b></div></article>
+</div>
+<div class="legend"><span class="p1"><i></i>Priority 1</span><span class="p2"><i></i>Priority 2</span><span class="p3"><i></i>Priority 3</span></div>
+</div>
+</section>
+
+<section class="sec" id="sequence">
+<div class="wrap split">
+<div>
+<span class="kicker">Multi-channel sequences</span>
+<h2>WhatsApp first, voice when it matters, one record</h2>
+<p class="lead">Each use case runs as a sequence across channels. Here is a new demo request from start to finish.</p>
+<div class="card mt">
+<div class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div>
+<h3>Stop rules on every sequence</h3>
+<ul class="tick">
+<li>A reply on any channel stops the remaining steps</li>
+<li>A booked slot ends the sequence and sends confirmation</li>
+<li>An opt-out stops calls and messages on every channel</li>
+<li>When a person on your team takes over, automation pauses</li>
+</ul>
+</div>
+<div class="card" style="margin-top:14px">
+<div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></div>
+<h3>Inbound handled too</h3>
+<p>A WhatsApp reply asking for a call, or a missed call to your number, creates a requested callback (use case 1) automatically.</p>
+</div>
+</div>
+<div class="seq">
+<div class="sq"><span class="sq-ic wa"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></span><div class="sq-body"><span class="t">0 min</span><b>WhatsApp: thanks, with three demo slots</b><p>Sent the moment the request arrives.</p></div></div>
+<div class="sq"><span class="sq-ic vo"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg></span><div class="sq-body"><span class="t">+30 min, no reply</span><b>Voice: one qualifying question, slots offered</b><p>Booked → calendar invite and WhatsApp confirmation; sequence ends.</p></div></div>
+<div class="sq"><span class="sq-ic em"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#mail"/></svg></span><div class="sq-body"><span class="t">+2 h, not answered</span><b>WhatsApp and email: "Sorry we missed you"</b><p>With a booking link.</p></div></div>
+<div class="sq"><span class="sq-ic vo"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg></span><div class="sq-body"><span class="t">Next working day, 11:00</span><b>Voice: second attempt</b><p>Inside calling hours, within the attempt limit.</p></div></div>
+<div class="sq"><span class="sq-ic em"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#mail"/></svg></span><div class="sq-body"><span class="t">Day 3</span><b>Email: short customer story and link</b><p>Last touch of the active sequence.</p></div></div>
+<div class="sq"><span class="sq-ic end"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#flag"/></svg></span><div class="sq-body"><span class="t">After your chosen gap</span><b>Silent-lead call (use case 6)</b><p>Finds the real reason and updates qualification.</p></div></div>
+</div>
+</div>
+</section>
+
+<section class="sec alt" id="signals">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Signals become actions</span>
+<h2>Your other systems tell ShivAI when to call</h2>
+<p class="lead">Billing, onboarding, product usage and support data are connected once. From then on, each signal starts the right follow-up and records the result where your team will see it.</p>
+</div>
+<div class="sigs">
+<div class="sig"><div><small>Signal</small>Invoice unpaid 2 working days after a WhatsApp reminder</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Payment reminder call</b>Use case 8</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Payment date recorded against the invoice</div></div>
+<div class="sig"><div><small>Signal</small>Onboarding item 3 days past its due date</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Onboarding chase call</b>Use case 9</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Blocker captured; internal task if the delay is yours</div></div>
+<div class="sig"><div><small>Signal</small>Content waiting 3 working days at one approval stage</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Approver call</b>Use case 10</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Approval date set on the content item</div></div>
+<div class="sig"><div><small>Signal</small>Usage drops, a key feature is skipped or errors repeat</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Adoption support call</b>Use case 11</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Training slot booked; issue passed to your team</div></div>
+<div class="sig"><div><small>Signal</small>30 days after go-live, then each quarter</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Feedback call</b>Use case 12</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Score 1–5 and one improvement on the client record</div></div>
+<div class="sig"><div><small>Signal</small>Score 3 or below, repeated tickets or a complaint email</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Recovery call</b>Use case 13</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Client success call booked within 24 hours</div></div>
+<div class="sig"><div><small>Signal</small>90, 60 and 30 days before renewal</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div class="act"><small>Action</small><b>Renewal check-in</b>Use case 14</div><div class="ar"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><div><small>Result</small>Risk flagged to the account owner; stops once renewed</div></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="workspace">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Shared workspace</span>
+<h2>Your team sees every conversation in one place</h2>
+<p class="lead">The pipeline, each contact's timeline across channels, and client health, kept in sync with your CRM.</p>
+</div>
+<div class="mock" role="img" aria-label="Sample workspace: pipeline board with leads, booked demos, proposals sent and won deals; a contact timeline across WhatsApp, voice and email; and a client health list.">
+<div class="mock-bar"><i></i><i></i><i></i><span>ShivAI workspace · Sutros · Pipeline</span></div>
+<div class="mock-body">
+<div class="kpis">
+<div class="kpi"><b>312</b>Open leads</div>
+<div class="kpi"><b>41</b>Demos this week</div>
+<div class="kpi"><b>18</b>Proposals out</div>
+<div class="kpi"><b>7</b>Clients at risk</div>
+</div>
+<div class="kanban">
+<div class="kcol"><h5>New lead <span>124</span></h5>
+<div class="kcard"><b>Vikram S.</b><span class="mute">Website enquiry · 12 min ago</span><span><span class="tag wa">WhatsApp read</span></span></div>
+<div class="kcard"><b>Priya N.</b><span class="mute">Missed call · callback due</span><span><span class="tag vo">Call in 3 min</span></span></div>
+</div>
+<div class="kcol"><h5>Demo booked <span>41</span></h5>
+<div class="kcard"><b>Asha Rao</b><span class="mute">Thu 24 Dec, 4 PM</span><span><span class="tag tk">Rebooked by voice</span></span></div>
+<div class="kcard"><b>Rohit D.</b><span class="mute">Fri 25 Dec, 11 AM</span><span><span class="tag wa">Confirmed</span></span></div>
+</div>
+<div class="kcol"><h5>Proposal sent <span>18</span></h5>
+<div class="kcard"><b>Neha K.</b><span class="mute">Sent 3 days ago</span><span><span class="tag em">Decides 10 Jan</span></span></div>
+</div>
+<div class="kcol"><h5>Won <span>9</span></h5>
+<div class="kcard"><b>Mehta &amp; Co</b><span class="mute">Onboarding started</span><span><span class="tag sg">Health 82</span></span></div>
+</div>
+</div>
+<div class="split" style="gap:14px">
+<div class="rows">
+<div class="rw"><span><b>Asha Rao · timeline</b><small>All channels, newest first</small></span><span></span><span></span></div>
+<div class="rw"><span>Calendar invite accepted<small>10:36</small></span><span class="hide-s"></span><span class="tag em">Email</span></div>
+<div class="rw"><span>Rebooked for Thu 4 PM · 74 s<small>10:32</small></span><span class="hide-s"></span><span class="tag vo">Voice</span></div>
+<div class="rw"><span>Demo reminder read, no reply<small>10:02</small></span><span class="hide-s"></span><span class="tag wa">WhatsApp</span></div>
+</div>
+<div class="rows">
+<div class="rw"><span><b>Client health</b><small>Next renewal</small></span><span></span><span></span></div>
+<div class="rw"><span>Mehta &amp; Co<small>Renews in 84 days</small></span><span class="health hide-s"><i style="--w:82%"></i></span><span class="mono" style="font-size:12.5px">82</span></div>
+<div class="rw"><span>Kapoor Retail<small>Renews in 58 days</small></span><span class="health hide-s"><i style="--w:48%;--hc:#e0a100"></i></span><span class="mono" style="font-size:12.5px">48</span></div>
+<div class="rw"><span>Sinha Foods<small>Renews in 27 days</small></span><span class="health hide-s"><i style="--w:31%;--hc:var(--acc)"></i></span><span class="tag tk">At risk</span></div>
+</div>
+</div>
+</div>
+</div>
+<p class="note">Sample layout with illustrative data.</p>
+
+<div class="grid mt" style="--min:240px">
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chart"/></svg></div><h3>Reply rate by channel</h3><p>WhatsApp alone compared with WhatsApp plus voice, per use case.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#target"/></svg></div><h3>Outcomes per 100 contacts</h3><p>Bookings, confirmations, payment dates and approvals.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#rupee"/></svg></div><h3>Cost per outcome</h3><p>Across channels, so you can see where voice earns its place.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#heart"/></svg></div><h3>Client health</h3><p>Usage, feedback and open issues rolled into one score per client.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec dark" id="roadmap">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Roadmap</span>
+<h2>Three phases, following your pilot plan</h2>
+<p class="lead">Phase 1 is the Priority 1 pilot from your brief. Priority 2 and 3 are then added together, as you proposed, once the pilot results are reviewed.</p>
+</div>
+<div class="gantt" style="--n:16">
+<div class="g-scale"><span></span><div class="g-ticks"><span>W1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div></div>
+<div class="g-row"><div class="g-lab">Phase 1 · Pilot<small>Weeks 1–4</small></div><div class="g-track"><div class="g-bar acc" style="--s:1;--e:5">Priority 1 live on WhatsApp and voice; API, webhook, reply tracking</div></div></div>
+<div class="g-row"><div class="g-lab">Phase 2 · Expand<small>Weeks 5–12</small></div><div class="g-track"><div class="g-bar" style="--s:5;--e:13">Priority 2 and 3 together (use cases 6–14); billing, onboarding, usage and support signals; workspace and dashboards</div></div></div>
+<div class="g-row"><div class="g-lab">Phase 3 · Optimise<small>Week 13 onwards</small></div><div class="g-track"><div class="g-bar dk" style="--s:13;--e:17">Tune scripts and timing from results; monthly reviews</div></div></div>
+</div>
+<div class="grid mt" style="--min:240px">
+<div class="card"><span class="tag tk" style="margin-bottom:10px">End of phase 1</span><h3>Pilot review</h3><p>Reply rate, outcomes per 100 calls and cost per outcome on the five Priority 1 use cases.</p></div>
+<div class="card"><span class="tag tk" style="margin-bottom:10px">End of phase 2</span><h3>All 14 live</h3><p>Every use case running, with signals connected and the workspace in daily use.</p></div>
+<div class="card"><span class="tag tk" style="margin-bottom:10px">Ongoing</span><h3>Monthly improvement</h3><p>Scripts, timings and channels adjusted from what the numbers show.</p></div>
+</div>
+<p class="note">Indicative timeline; finalised at kick-off once systems and access are confirmed.</p>
+</div>
+</section>
+
+<section class="sec" id="compare">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Side by side</span>
+<h2>Proposal 1 or Proposal 2</h2>
+<p class="lead">Both start with the same pilot. The difference is who runs the follow-up logic afterwards.</p>
+</div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Capability</th><th>Proposal 1 · Voice integration</th><th>Proposal 2 · Complete solution</th></tr></thead>
+<tbody>
+<tr><td>Voice agent in English, Hindi and Hinglish</td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Trigger API and outcome webhook</td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Compliance gate, retries and human handoff</td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Call dashboard, recordings and transcripts</td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Use cases covered</td><td>Priority 1 pilot; other voice use cases triggered by your systems</td><td>All 14, with triggers built in</td></tr>
+<tr><td>WhatsApp and email sending with reply tracking</td><td><span class="no">Your current tools</span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Pipeline workspace and contact timeline</td><td><span class="no">Your CRM</span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span> synced to your CRM</td></tr>
+<tr><td>Demo booking from team calendars</td><td><span class="no">Your tools</span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Billing, onboarding, usage and support signals</td><td>Sent by your systems through the API</td><td>Connected and turned into triggers by ShivAI</td></tr>
+<tr><td>Cross-channel dashboards</td><td><span class="no">Voice only</span></td><td><span class="yes"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg></span></td></tr>
+<tr><td>Who runs the follow-up logic</td><td>Your CRM and tools</td><td>ShivAI, with results synced to your CRM</td></tr>
+<tr><td>Rollout</td><td>4-week pilot</td><td>Pilot, then all 14 use cases in 3 phases</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="sec alt" id="coverage">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Your platform requirements</span>
+<h2>Every requirement in your brief is covered</h2>
+</div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Your requirement</th><th>How ShivAI delivers it</th></tr></thead>
+<tbody>
+<tr><td>English, Hindi, Hinglish</td><td>Voice agent tuned for conversational Hinglish, with pure Hindi and English; WhatsApp and email templates in the same languages. Tested on your real scenarios before launch.</td></tr>
+<tr><td>Trigger API and outcome webhook</td><td>One endpoint to start a call or sequence with context; signed webhooks return outcome, summary, transcript, recording and disposition.</td></tr>
+<tr><td>Data in India, DPDP-aligned, no training</td><td>Records and recordings stored in India (AWS Mumbai). A data-processing agreement before go-live documents processing locations, retention, deletion on request and the no-training commitment.</td></tr>
+<tr><td>Calling hours and DND</td><td>Checked before every dial; one suppression list shared by calls, WhatsApp and email.</td></tr>
+<tr><td>Automated-assistant disclosure</td><td>Fixed opening line on every call, in the caller's language.</td></tr>
+<tr><td>Handoff to a human</td><td>Callback task for the right owner with a summary and time; live transfer in working hours.</td></tr>
+<tr><td>Attempts and retry windows per use case</td><td>Set per use case and per channel, changeable without code.</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="sec" id="next">
+<div class="wrap">
+<div class="split">
+<div class="card">
+<div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#users"/></svg></div>
+<h2 style="font-size:26px">What we need from Sutros</h2>
+<ul class="tick">
+<li>Access to your CRM, or an endpoint for our webhook</li>
+<li>WhatsApp Business and email sender details, and template approvals</li>
+<li>Calling consent per contact and your do-not-call list</li>
+<li>Read access to billing, onboarding, product usage and support data for Phase 2</li>
+<li>Working hours, owners for callbacks, and team calendars</li>
+<li>Key messages per use case and real scenarios for testing</li>
+</ul>
+</div>
+<div class="card">
+<div class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#flag"/></svg></div>
+<h2 style="font-size:26px">Questions to settle at kick-off</h2>
+<ol class="q">
+<li>Which CRM and tools hold leads, demos, invoices and onboarding today?</li>
+<li>Should ShivAI send WhatsApp and email first touches from the pilot, or from Phase 2?</li>
+<li>Should "wants a human" mean a live transfer, a callback task, or both?</li>
+<li>How long should recordings and transcripts be kept?</li>
+<li>Which caller ID and WhatsApp number should contacts see?</li>
+<li>Who owns each outcome: stage change, task or alert?</li>
+</ol>
+</div>
+</div>
+<div class="cta-band mt">
+<div><h2>Ready to start with the pilot?</h2><p>Both proposals begin with the same four weeks on Priority 1. Scope, timelines and commercials are finalised once the requirements are agreed.</p></div>
+<div class="btns"><a class="btn" href="/SutrosXShivai/Solutions/Proposals">Review requirements</a><a class="btn ghost" href="/SutrosXShivai/Solutions/Proposals/voice-pipeline" style="background:transparent;color:#fff;border-color:#3a3d42">Proposal 1</a></div>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="foot">
+<div class="wrap">
+<span>Prepared by ShivAI for Sutros · December 2026 · Draft for confirmation</span>
+<nav aria-label="Footer"><a href="/SutrosXShivai/Solutions/Proposals">Requirements</a><a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">Proposal 1</a><a href="/SutrosXShivai/Solutions/Proposals/complete-solution">Proposal 2</a></nav>
+</div>
+</footer>
+</body>
+</html>

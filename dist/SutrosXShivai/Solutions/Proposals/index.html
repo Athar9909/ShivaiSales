@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Requirements · ShivAI x Sutros</title>
+<meta name="description" content="ShivAI's understanding of Sutros's internal voice use cases: 14 use cases across sales, operations and client success, and the platform requirements behind them.">
+<meta name="theme-color" content="#111214">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/SutrosXShivai/Solutions/Proposals/assets/site.css">
+<script src="/SutrosXShivai/Solutions/Proposals/assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="/SutrosXShivai/Solutions/Proposals">
+<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="#ff4f00"><rect x="2" y="10" width="2.6" height="4" rx="1.3"/><rect x="6.2" y="7" width="2.6" height="10" rx="1.3"/><rect x="10.4" y="3.5" width="2.6" height="17" rx="1.3"/><rect x="14.6" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.8" y="10.5" width="2.6" height="3" rx="1.3"/></g></svg></span>
+<span>ShivAI <em>×</em> Sutros<small>Voice automation proposal</small></span>
+</a>
+<button class="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#menu"/></svg>Menu</button>
+<nav id="nav" class="nav" aria-label="Proposal pages">
+<a href="/SutrosXShivai/Solutions/Proposals" aria-current="page"><small>Overview</small>Requirements</a>
+<a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline"><small>Proposal 1</small>Voice integration</a>
+<a href="/SutrosXShivai/Solutions/Proposals/complete-solution"><small>Proposal 2</small>Complete solution</a>
+</nav>
+</div>
+</header>
+
+<nav class="subnav" aria-label="Sections on this page">
+<div class="wrap">
+<a href="#principles">How you want voice</a><a href="#lifecycle">Lifecycle</a><a href="#usecases">14 use cases</a><a href="#anatomy">Anatomy of a call</a><a href="#platform">Platform needs</a><a href="#success">Success measures</a><a href="#proposals">Our two proposals</a>
+</div>
+</nav>
+
+<main>
+<section class="hero">
+<div class="wrap">
+<div>
+<span class="eyebrow"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg>Requirement understanding · Your brief of 9 Dec 2026</span>
+<h1>Voice that follows up <span class="acc">when WhatsApp and email go quiet</span></h1>
+<p class="lead">Sutros wants ShivAI voice calls inside its own business first: the sales pipeline and client relationships. This page plays back what we understood from your brief, so we can confirm it together before you choose a proposal.</p>
+<div class="stats">
+<div><b>14</b>use cases in your brief</div>
+<div><b>3</b>priority groups</div>
+<div><b>&lt;90 s</b>one goal per call</div>
+<div><b>4 wks</b>Priority 1 pilot</div>
+</div>
+<div class="btns">
+<a class="btn" href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">Proposal 1: Voice integration <svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></a>
+<a class="btn ghost" href="/SutrosXShivai/Solutions/Proposals/complete-solution">Proposal 2: Complete solution</a>
+</div>
+</div>
+
+<div class="story" role="img" aria-label="Example: a WhatsApp demo reminder is read but not answered; 30 minutes later ShivAI calls in Hinglish; 74 seconds later the rebooked slot is logged in the CRM.">
+<div class="st">
+<span class="st-ic wa"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></span>
+<div><span class="st-t">10:02 · WhatsApp</span><b>Demo reminder sent to Asha</b><span class="ticks">✓✓ Read · no reply</span></div>
+</div>
+<div class="st-wait"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>30 minutes, no reply</div>
+<div class="st vo">
+<span class="st-ic vo"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg></span>
+<div><span class="st-t">10:32 · ShivAI voice call</span><b>Calls in Hinglish, one goal</b>
+<div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<q>Namaste Asha ji, aapka demo miss ho gaya tha. Thursday 4 baje chalega?</q></div>
+</div>
+<div class="st-wait"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#check"/></svg>74 seconds later</div>
+<div class="st">
+<span class="st-ic cr"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#db"/></svg></span>
+<div><span class="st-t">10:34 · Your CRM</span><b>Outcome logged, nobody repeats it</b>
+<div class="chips sm" style="margin-top:6px"><span class="on">Rebooked</span><span>Thu 24 Dec, 4 PM</span><span>Recap on WhatsApp</span></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="principles">
+<div class="wrap">
+<div class="head">
+<span class="kicker">What we heard</span>
+<h2>How Sutros wants to use voice</h2>
+<p class="lead">Voice is not a new channel to push. It is the follow-up that closes loops your team already opened on WhatsApp and email.</p>
+</div>
+<div class="grid" style="--min:250px">
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></div><h3>WhatsApp and email stay first</h3><p>Voice steps in when someone hasn't replied, or when the moment can't wait.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#target"/></svg></div><h3>One goal, under 90 seconds</h3><p>Each call has a single job: confirm, qualify, rebook or get a date. No long scripts.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#db"/></svg></div><h3>Every outcome back in the CRM</h3><p>Outcome, summary, transcript and disposition are logged so nobody on your team repeats the conversation.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div><h3>Compliant and transparent</h3><p>Calling hours and DND rules are built in, and the agent says it is an automated assistant.</p></div>
+</div>
+<div class="callout"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#flag"/></svg><p><b>Starting point:</b> Sutros's own business, internally, beginning with Priority 1 (leads to sales), because it sits closest to revenue. Priority 2 and 3 are added together after the pilot is reviewed.</p></div>
+</div>
+</section>
+
+<section class="sec alt" id="lifecycle">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Where voice fits</span>
+<h2>Your 14 use cases cover the whole customer lifecycle</h2>
+<p class="lead">Mapped onto the journey from first enquiry to renewal, the use cases show where follow-ups stall today and where a short call makes the difference.</p>
+</div>
+<div class="journey">
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#users"/></svg></div>
+<h4>Lead</h4><p class="sub">Enquiries, callbacks, events</p>
+<div>
+<div class="ucc p1"><b>1</b>Requested callback</div>
+<div class="ucc p1"><b>2</b>Speed-to-lead</div>
+<div class="ucc p2"><b>6</b>Silent leads</div>
+<div class="ucc p2"><b>7</b>Event lead follow-up</div>
+</div>
+</div>
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#cal"/></svg></div>
+<h4>Demo</h4><p class="sub">Booked, attended, missed</p>
+<div>
+<div class="ucc p1"><b>3</b>Demo confirmation and no-show recovery</div>
+<div class="ucc p1"><b>4</b>Demo feedback</div>
+</div>
+</div>
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg></div>
+<h4>Proposal</h4><p class="sub">Sent, waiting on a decision</p>
+<div><div class="ucc p1"><b>5</b>Proposal follow-up</div></div>
+</div>
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#rupee"/></svg></div>
+<h4>Onboarding and billing</h4><p class="sub">Setup, approvals, payments</p>
+<div>
+<div class="ucc p2"><b>8</b>Payment reminder</div>
+<div class="ucc p2"><b>9</b>Client onboarding chase</div>
+<div class="ucc p2"><b>10</b>Content approval chase</div>
+</div>
+</div>
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#pulse"/></svg></div>
+<h4>Live client</h4><p class="sub">Usage, feedback, issues</p>
+<div>
+<div class="ucc p3"><b>11</b>Client adoption support</div>
+<div class="ucc p3"><b>12</b>Client feedback</div>
+<div class="ucc p3"><b>13</b>Dissatisfaction recovery</div>
+</div>
+</div>
+<div class="stage">
+<div class="dot"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#refresh"/></svg></div>
+<h4>Renewal</h4><p class="sub">90, 60 and 30 days out</p>
+<div><div class="ucc p3"><b>14</b>Renewal check-ins</div></div>
+</div>
+</div>
+<div class="legend"><span class="p1"><i></i>Priority 1 · Leads to sales (pilot)</span><span class="p2"><i></i>Priority 2 · Pipeline and operations</span><span class="p3"><i></i>Priority 3 · Client success</span></div>
+</div>
+</section>
+
+<section class="sec" id="usecases">
+<div class="wrap">
+<div class="head">
+<span class="kicker">Your brief, use case by use case</span>
+<h2>Who gets called, when, and what the call must achieve</h2>
+<p class="lead">Ranked as in your brief. Filter by priority group.</p>
+</div>
+<div class="seg" role="group" aria-label="Filter use cases">
+<button type="button" data-filter="all" aria-pressed="true">All 14</button>
+<button type="button" data-filter="p1" aria-pressed="false">Priority 1</button>
+<button type="button" data-filter="p2" aria-pressed="false">Priority 2</button>
+<button type="button" data-filter="p3" aria-pressed="false">Priority 3</button>
+</div>
+
+<div class="ugroup" data-group="p1">
+<h3><span class="pill p1">Priority 1</span> Leads to sales (pilot)</h3>
+<div class="grid" style="--min:300px">
+<article class="uc p1"><header><b>1</b><h3>Requested callback</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>Within 15 minutes, during working hours</p><dl><dt>Calls</dt><dd>Anyone who asked for a call: website form, WhatsApp or missed call</dd><dt>Goal</dt><dd>Confirm what they need; connect them to the right person or book a slot</dd></dl></article>
+<article class="uc p1"><header><b>2</b><h3>Speed-to-lead</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>15–30 min without a reply (high intent) · 2 hours (general)</p><dl><dt>Calls</dt><dd>New demo requests and website enquiries</dd><dt>Goal</dt><dd>Confirm interest, ask one qualifying question, offer demo slots</dd></dl></article>
+<article class="uc p1"><header><b>3</b><h3>Demo confirmation and no-show recovery</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>Day before the demo · within 1 hour of a no-show</p><dl><dt>Calls</dt><dd>Prospects with a booked demo who haven't confirmed on WhatsApp</dd><dt>Goal</dt><dd>Confirm attendance; after a no-show, capture the reason and offer open slots</dd></dl></article>
+<article class="uc p1"><header><b>4</b><h3>Demo feedback</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>Within 24 hours of the demo</p><dl><dt>Calls</dt><dd>Prospects who attended a demo</dd><dt>Goal</dt><dd>Capture what stood out, fit and gaps; agree the next step: proposal, second demo or time to decide</dd></dl></article>
+<article class="uc p1"><header><b>5</b><h3>Proposal follow-up</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>3 working days after sending, if no reply</p><dl><dt>Calls</dt><dd>Prospects who were sent a proposal</dd><dt>Goal</dt><dd>Check it arrived, answer basic questions, get the decision timeline, offer a call with your sales lead</dd></dl></article>
+</div>
+</div>
+
+<div class="ugroup" data-group="p2">
+<h3><span class="pill p2">Priority 2</span> Pipeline and operations</h3>
+<div class="grid" style="--min:300px">
+<article class="uc p2"><header><b>6</b><h3>Silent leads</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>After the follow-up sequence ends with no reply</p><dl><dt>Calls</dt><dd>Leads who went quiet after your follow-ups</dd><dt>Goal</dt><dd>Find the real reason (budget, timing, relevance, decision maker, no interest) and update qualification</dd></dl></article>
+<article class="uc p2"><header><b>7</b><h3>Event lead follow-up</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>2 days after the event, if no reply</p><dl><dt>Calls</dt><dd>Event and webinar leads, segmented by interest and fit, with calling consent</dd><dt>Goal</dt><dd>Ask whether they want a demo, more information, or nothing</dd></dl></article>
+<article class="uc p2"><header><b>8</b><h3>Payment reminder</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>2 working days after a WhatsApp reminder, if still unpaid</p><dl><dt>Calls</dt><dd>The client's finance or billing contact</dd><dt>Goal</dt><dd>Remind them the payment is due and get a payment date</dd></dl></article>
+<article class="uc p2"><header><b>9</b><h3>Client onboarding chase</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>3 days past the due date</p><dl><dt>Calls</dt><dd>Client admins with pending onboarding items</dd><dt>Goal</dt><dd>Name the exact pending item, find the blocker, assign an internal task if the delay is on your side</dd></dl></article>
+<article class="uc p2"><header><b>10</b><h3>Content approval chase</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>Content has waited 3 working days at one stage</p><dl><dt>Calls</dt><dd>Client approvers on the approval route</dd><dt>Goal</dt><dd>Name the pending items, find the blocker, get an approval date</dd></dl></article>
+</div>
+</div>
+
+<div class="ugroup" data-group="p3">
+<h3><span class="pill p3">Priority 3</span> Client success</h3>
+<div class="grid" style="--min:300px">
+<article class="uc p3"><header><b>11</b><h3>Client adoption support</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>A usage signal shows a struggle, judged against role and normal usage</p><dl><dt>Calls</dt><dd>Client users who stop using the platform, skip a key feature or keep hitting errors</dd><dt>Goal</dt><dd>Find the challenge, offer a short training slot, pass the issue to your team</dd></dl></article>
+<article class="uc p3"><header><b>12</b><h3>Client feedback</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>30 days after go-live, then every quarter</p><dl><dt>Calls</dt><dd>Client admins and business heads</dd><dt>Goal</dt><dd>A 1–5 score, what's working and one improvement; 3 or below triggers use case 13</dd></dl></article>
+<article class="uc p3"><header><b>13</b><h3>Dissatisfaction recovery</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>Low score, repeated support tickets or a complaint email</p><dl><dt>Calls</dt><dd>Client contacts showing dissatisfaction</dd><dt>Goal</dt><dd>Apologise, capture what went wrong, book a call with your client success lead within 24 hours</dd></dl></article>
+<article class="uc p3"><header><b>14</b><h3>Renewal check-ins</h3></header><p class="when"><svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#clock"/></svg>90, 60 and 30 days before renewal; stops once renewal is confirmed</p><dl><dt>Calls</dt><dd>Client decision makers</dd><dt>Goal</dt><dd>A short check-in shaped by usage, feedback and open issues; flag risk to the account owner</dd></dl></article>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec dark" id="anatomy">
+<div class="wrap">
+<div class="head">
+<span class="kicker">The common pattern</span>
+<h2>Every one of the 14 calls has the same anatomy</h2>
+<p class="lead">Only the trigger, the script and the list of outcomes change between use cases. That is the key to delivering all 14 without building 14 separate bots.</p>
+</div>
+<div class="flow">
+<div class="node"><span class="step">1</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#zap"/></svg></div><h3>Trigger</h3><p>A moment is detected: no reply in a set window, a no-show, an unpaid invoice, a usage drop.</p></div>
+<div class="node"><span class="step">2</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div><h3>Check</h3><p>Consent, DND, calling hours and attempt limits are checked before anyone is dialled.</p></div>
+<div class="node hl"><span class="step">3</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg></div><h3>Call</h3><p>An automated assistant discloses itself, works to one goal in the caller's language, in about 90 seconds.</p></div>
+<div class="node"><span class="step">4</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg></div><h3>Outcome</h3><p>Summary, transcript and a disposition are captured for the record.</p></div>
+<div class="node"><span class="step">5</span><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></div><h3>Next action</h3><p>The CRM is updated: a booked slot, a task for a human, or a retry later.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="platform">
+<div class="wrap">
+<div class="head">
+<span class="kicker">What you need from ShivAI</span>
+<h2>Six platform requirements, in your words</h2>
+<p class="lead">Each requirement from your brief, with what it means for the build.</p>
+</div>
+<div class="grid" style="--min:320px">
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#lang"/></svg></div><h3>Languages</h3><p><b style="color:var(--ink)">"English, Hindi and Hinglish."</b><br>Contacts switch mid-sentence. The agent must understand and reply in the mix, not only in pure Hindi or English.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#plug"/></svg></div><h3>Integration</h3><p><b style="color:var(--ink)">"An API to trigger calls with context, and a webhook returning the outcome, summary, transcript and disposition."</b><br>Your system decides who and when; every call returns a structured result.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#lock"/></svg></div><h3>Data</h3><p><b style="color:var(--ink)">"Stored and processed in India, DPDP-aligned, and not used to train models."</b><br>Residency, retention and no-training terms documented and agreed before go-live.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div><h3>Compliance</h3><p><b style="color:var(--ink)">"Calling-hour and DND rules built in; the agent says it is an automated assistant."</b><br>Checks before every dial, disclosure on every call.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#headset"/></svg></div><h3>Handoff</h3><p><b style="color:var(--ink)">"A transfer or callback task to our team when the person asks for a human."</b><br>A request for a person always ends with a named owner and a time.</p></div>
+<div class="card"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#refresh"/></svg></div><h3>Retries</h3><p><b style="color:var(--ink)">"Attempt limits and retry windows we can set per use case."</b><br>Each use case gets its own attempts, gaps and quiet hours.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec alt" id="success">
+<div class="wrap split">
+<div>
+<span class="kicker">How success is judged</span>
+<h2>A 4-week pilot, measured on three numbers</h2>
+<p class="lead">Your brief proposes a pilot on the five Priority 1 use cases, reviewed on these measures before Priority 2 and 3 are added together.</p>
+<div class="grid mt" style="--min:180px">
+<div class="card"><div class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chat"/></svg></div><h3>Reply rate</h3><p>With a voice follow-up, compared with WhatsApp alone</p></div>
+<div class="card"><div class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#target"/></svg></div><h3>Outcomes per 100 calls</h3><p>Bookings, confirmations and decision dates captured</p></div>
+<div class="card"><div class="icbox dk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#rupee"/></svg></div><h3>Cost per outcome</h3><p>What each useful result costs</p></div>
+</div>
+<p class="note">Commercials to be discussed separately, as your brief notes.</p>
+</div>
+<div>
+<div class="seq">
+<div class="sq"><span class="sq-ic tk"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg></span><div class="sq-body"><span class="t">Before kick-off</span><b>Agree scripts, outcomes and rules</b><p>Languages, dispositions, calling hours, retries and consent for the five Priority 1 use cases.</p></div></div>
+<div class="sq"><span class="sq-ic"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#mic"/></svg></span><div class="sq-body"><span class="t">Week 1</span><b>Test calls to your own team</b><p>English, Hindi and Hinglish, tuned on real scenarios.</p></div></div>
+<div class="sq"><span class="sq-ic vo"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#phone"/></svg></span><div class="sq-body"><span class="t">Weeks 2–4</span><b>Live on Priority 1</b><p>Callbacks, speed-to-lead, demo confirmation and no-shows, demo feedback, proposal follow-up.</p></div></div>
+<div class="sq"><span class="sq-ic end"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#chart"/></svg></span><div class="sq-body"><span class="t">End of week 4</span><b>Review, then add Priority 2 and 3 together</b><p>Reply rate, outcomes per 100 calls and cost per outcome.</p></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="proposals">
+<div class="wrap">
+<div class="head center">
+<span class="kicker">Two ways to deliver it</span>
+<h2>Choose how much ShivAI should run</h2>
+<p class="lead">Both proposals meet every requirement above. They differ in how much of the follow-up engine ShivAI runs for you.</p>
+</div>
+<div class="grid" style="--min:320px">
+<article class="card pick">
+<span class="lbl">Proposal 1</span>
+<h3>Voice integration and voice pipeline</h3>
+<p>ShivAI becomes the voice layer behind your existing CRM, WhatsApp and email. Your systems decide who to call; ShivAI makes the call and writes the result back.</p>
+<ul class="tick">
+<li>Voice agents for the five Priority 1 use cases, extendable to all voice use cases</li>
+<li>Trigger API and signed outcome webhook</li>
+<li>Compliance gate, retries and human handoff</li>
+<li>Hinglish tuning and a call dashboard</li>
+</ul>
+<div class="meta"><span>Best for: <b>starting fast with your current tools</b></span><span>Timeline: <b>4-week pilot</b></span></div>
+<a class="btn dark" href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">See Proposal 1 <svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></a>
+</article>
+<article class="card pick featured">
+<span class="lbl">Proposal 2 · Recommended</span>
+<h3>Complete solution for all 14 use cases</h3>
+<p>ShivAI runs the whole follow-up engine across WhatsApp, email and voice, with a shared workspace and signals from billing, onboarding, usage and support.</p>
+<ul class="tick">
+<li>Everything in Proposal 1</li>
+<li>WhatsApp and email sequences with reply tracking</li>
+<li>Pipeline workspace: leads, demos, proposals and tasks</li>
+<li>Client-health signals, operations chases and dashboards</li>
+</ul>
+<div class="meta"><span>Best for: <b>one system from first enquiry to renewal</b></span><span>Timeline: <b>3 phases</b></span></div>
+<a class="btn" href="/SutrosXShivai/Solutions/Proposals/complete-solution">See Proposal 2 <svg class="ic sm" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#arrow"/></svg></a>
+</article>
+</div>
+
+<div class="cta-band mt">
+<div><h2>Did we read your brief correctly?</h2><p>This page restates our understanding for confirmation. Tell us anything we have misread; scope, timelines and commercials are finalised once it is agreed.</p></div>
+<div class="btns"><a class="btn" href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">Read the proposals</a></div>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="foot">
+<div class="wrap">
+<span>Prepared by ShivAI for Sutros · December 2026 · Draft for confirmation</span>
+<nav aria-label="Footer"><a href="/SutrosXShivai/Solutions/Proposals">Requirements</a><a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">Proposal 1</a><a href="/SutrosXShivai/Solutions/Proposals/complete-solution">Proposal 2</a></nav>
+</div>
+</footer>
+</body>
+</html>
