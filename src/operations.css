@@ -495,7 +495,7 @@ img.furniture-photo.large{max-height:190px}
 .onboarding-head p { color: var(--text-2); margin: 0; }
 .onboarding-skip { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; padding: 6px 0; }
 .onboarding-skip:hover { color: var(--text); text-decoration: underline; }
-.onboarding-steps { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.onboarding-steps { list-style: none; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .onboarding-step button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
 .onboarding-step button:disabled { cursor: default; color: var(--muted); }
 .onboarding-step small { display: block; font-size: 10.5px; letter-spacing: .6px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
@@ -523,7 +523,7 @@ img.furniture-photo.large{max-height:190px}
 .onboarding-badges { display: flex; gap: 6px; }
 @media (max-width: 760px) {
   .onboarding-head { flex-direction: column; gap: 8px; }
-  .onboarding-steps { grid-template-columns: 1fr 1fr; }
+  .onboarding-steps { grid-template-columns: 1fr; }
   .onboarding-options, .onboarding-team { grid-template-columns: 1fr; }
   .onboarding-card { padding: 18px; }
 }
@@ -572,3 +572,7 @@ img.furniture-photo.large{max-height:190px}
 .attention-explain { color: var(--text, inherit); }
 .attention-next { color: var(--muted); }
 .attention-row.system { background: color-mix(in srgb, var(--primary, #2563eb) 3%, transparent); }
+
+/* Inbox: connect a mailbox right here when none is connected yet */
+.inbox-connect { display: grid; gap: 14px; margin: 0 0 18px; }
+.inbox-connect .sales-mail-connections { margin: 0; }

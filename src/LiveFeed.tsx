@@ -37,7 +37,7 @@ export function feedEntries(rfq:any,employeeNames:Set<string>):Entry[]{
     if(String(a.action).startsWith('automation.')&&a.action!=='automation.needs_attention')continue;
     const ai=employeeNames.has(a.actor)||/·|digital employee|orchestrator/i.test(a.actor||'');
     const d=a.detail||{};
-    const text=a.action==='quote.line_edited'?`Changed ${(d.fields||[]).join(', ')||'a line'} on “${String(d.description||'a line').slice(0,60)}”`:a.action==='comment.added'?'Commented':actionName(a.action);
+    const text=a.action==='quote.line_edited'?`Changed ${(d.fields||[]).join(', ')||'an item'} on “${String(d.description||'an item').slice(0,60)}”`:a.action==='comment.added'?'Commented':actionName(a.action);
     const detail=a.action==='comment.added'?String(d.body||'').slice(0,140):a.action==='quotation.drafted'&&d.version?`Version ${d.version}`:'';
     entries.push({key:'a:'+a.id,at:a.at,who:a.actor||'Someone',ai,text,detail,tone:ai?'done':'person'});
   }
@@ -54,7 +54,7 @@ export default function LiveFeed({rfq}:{rfq:any}){
   const icon=(e:Entry)=>e.working?<Loader2 size={14} className="spin"/>:e.tone==='retry'?<RotateCcw size={14}/>:e.tone==='alert'?<AlertTriangle size={14}/>:e.tone==='done'?<Check size={14}/>:e.ai?<Sparkles size={14}/>:<User size={14}/>;
   return <div className="card live-feed">
     <div className="card-heading"><div className="title-with-icon"><Bot size={18}/><h2>Live activity</h2></div>{running?<span className="live-pill"><i/>Live</span>:<small className="muted">Up to date</small>}</div>
-    {running&&<p className="live-note">AI employees are working on this RFQ. You can edit lines and the quotation at the same time; they never replace a product you chose.</p>}
+    {running&&<p className="live-note">AI employees are working on this RFQ. You can edit items and the quotation at the same time; they never replace a product you chose.</p>}
     {!entries.length?<p className="live-empty">Nothing has happened on this RFQ yet.</p>:<ol className="live-list">{shown.map(e=><li key={e.key} className={'live-item '+e.tone+(e.working?' working':'')}>
       <span className={'live-icon '+(e.ai?'ai':'person')}>{icon(e)}</span>
       <div><p><strong>{e.who}</strong> {e.text}</p>{e.detail&&<small className="live-detail">{e.detail}</small>}<small className="live-time" title={new Date(e.at).toLocaleString()}>{ago(e.at)}{e.ai?' · AI':''}</small></div>

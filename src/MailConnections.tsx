@@ -9,7 +9,27 @@ type Provider = {id: 'google' | 'outlook'; name: string; configured: boolean};
 type Account = {id: string; provider: Provider['id']; email: string; connected: boolean; status: string; connected_at: string; verified_at: string | null; error: string | null; can_manage?: boolean};
 type Connections = {providers: Provider[]; accounts: Account[]; can_connect?: boolean};
 
-export default function MailConnections() {
+const OAUTH_MESSAGES: Record<string, string> = {connected:'Mailbox connected to your Sales CRM workspace.',cancelled:'Connection cancelled. You can connect again whenever you are ready.',membership_changed:'Your Sales CRM access changed while connecting. Sign in again or contact your administrator.',missing_refresh_token:'Offline access was not granted. Connect again and allow the requested access.',missing_mail_scopes:'Mail permissions were not granted. Connect again and allow the requested mail permissions.',mailbox_owned_by_another_user:'This mailbox is already connected to another team member. Ask your administrator to review its ownership.',provider_configuration:'This email provider needs an administrator to correct its OAuth configuration.',authorization_expired:'The sign-in authorization expired. Please connect again.'};
+export function mailOAuthNotice(result: string) {
+  return {message: OAUTH_MESSAGES[result] || 'The mailbox could not be connected. Try again and allow the requested mail permissions.', failed: result !== 'connected' && result !== 'cancelled'};
+}
+
+// The provider sign-in always returns to #/integrations. When it was started
+// from another page (the Inbox), remember that page and go back to it.
+const RETURN_KEY = 'shivai-mail-oauth-return';
+/** Call once before the first render: moves a returning sign-in to the page it started from. */
+export function takeMailOAuthReturn(): {route: string; notice: {message: string; failed: boolean}} | null {
+  try {
+    const target = sessionStorage.getItem(RETURN_KEY), url = new URL(location.href), result = url.searchParams.get('mail_oauth');
+    if (!result) return null;
+    sessionStorage.removeItem(RETURN_KEY);
+    if (!target || !target.startsWith('/')) return null;
+    url.searchParams.delete('mail_oauth'); url.hash = target; history.replaceState(null, '', url.href);
+    return {route: target, notice: mailOAuthNotice(result)};
+  } catch { return null; }
+}
+
+export default function MailConnections({returnTo}: {returnTo?: string} = {}) {
   const {data, toast} = useApp();
   const [value, setValue] = useState<Connections | null>(() => cached<Connections>('/mail/connections')), [error, setError] = useState(''), [busy, setBusy] = useState('');
   const [removing, setRemoving] = useState<Account | null>(null);
@@ -27,9 +47,7 @@ export default function MailConnections() {
   useEffect(() => {
     const url = new URL(location.href), result = url.searchParams.get('mail_oauth');
     if (!result) return;
-    const messages:Record<string,string> = {connected:'Mailbox connected to your Sales CRM workspace.',cancelled:'Connection cancelled. You can connect again whenever you are ready.',membership_changed:'Your Sales CRM access changed while connecting. Sign in again or contact your administrator.',missing_refresh_token:'Offline access was not granted. Connect again and allow the requested access.',missing_mail_scopes:'Mail permissions were not granted. Connect again and allow the requested mail permissions.',mailbox_owned_by_another_user:'This mailbox is already connected to another team member. Ask your administrator to review its ownership.',provider_configuration:'This email provider needs an administrator to correct its OAuth configuration.',authorization_expired:'The sign-in authorization expired. Please connect again.'};
-    const message = messages[result] || 'The mailbox could not be connected. Try again and allow the requested mail permissions.';
-    setOauthNotice({message, failed: result !== 'connected' && result !== 'cancelled'});
+    setOauthNotice(mailOAuthNotice(result));
     url.searchParams.delete('mail_oauth'); history.replaceState(null, '', url.href);
   }, []);
 
@@ -43,6 +61,7 @@ export default function MailConnections() {
   function connect(provider: Provider['id']) {
     run(provider, async () => {
       const result = await salesMailApi<{url: string}>('/' + provider + '/connect', {});
+      try { if (returnTo) sessionStorage.setItem(RETURN_KEY, returnTo); else sessionStorage.removeItem(RETURN_KEY); } catch { /* storage unavailable: the sign-in returns to Integrations */ }
       // The main API returns a short-lived handoff, never a platform JWT.
       location.assign(result.url);
     });

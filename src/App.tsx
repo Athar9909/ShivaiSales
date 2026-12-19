@@ -10,6 +10,7 @@ import {InboxPage,EmployeesPage,IntegrationsPage} from './WorkPages';
 import {EmployeeReport} from './EmployeeAdmin';
 import {ForgotPassword,ResetPassword,SignIn,SignUp} from './AuthPages';
 import Onboarding from './Onboarding';
+import {takeMailOAuthReturn} from './MailConnections';
 import {needsRfqAttention,attentionDescription} from './reviewStatus';
 import {clearPlatformSession} from './shivai';
 import {cacheScope,clearCache,hydrate,saveWorkspace,savedWorkspace} from './cache';
@@ -18,6 +19,8 @@ import MyAccess from './MyAccess';
 const NAV=[{group:'WORK',items:[['today','Today',Home],['inbox','Inbox',Mail],['rfqs','RFQs',Layers],['quotations','Quotations',FileText],['approvals','Approvals',FileCheck2],['send-queue','Send queue',Send]]},{group:'WORKSPACE',items:[['catalogue','Catalogue',Package],['stock','Stock & holds',Boxes],['customers','Customers',Users],['stock-assistant','Stock assistant',Sparkles]]},{group:'SYSTEM',items:[['agents','AI employees',Workflow],['integrations','Integrations',Workflow],['analytics','Analytics',BarChart3],['activity','Activity',Activity],['team','Team & access',ShieldCheck],['settings','Settings',Settings2]]}];
 
 export default function App(){
+  // Runs before the route is read: a mailbox sign-in started from the Inbox comes back to the Inbox.
+  const [mailReturn]=useState(takeMailOAuthReturn);
   const [data,setData]=useState<Bootstrap|null>(null),[loading,setLoading]=useState(true),[route,setRoute]=useState(location.hash.slice(1)||'/today'),[modal,setModal]=useState<Dialog>(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[toast,setToast]=useState<{message:string;error:boolean}|null>(null),[drawer,setDrawer]=useState(false),[account,setAccount]=useState(false),[topAccount,setTopAccount]=useState(false),[accessOpen,setAccessOpen]=useState(false),[notifications,setNotifications]=useState(false);
   const navigate=useCallback((path:string)=>{location.hash=path;setDrawer(false)},[]);
   const notify=useCallback((message:string,error=false)=>setToast({message,error}),[]);
@@ -38,6 +41,8 @@ export default function App(){
   useEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant' as ScrollBehavior})},[pagePath]);
   useEffect(()=>{document.documentElement.dataset.theme='light';localStorage.setItem('shivai-theme','light')},[]);
   useEffect(()=>{if(!toast)return;const timer=setTimeout(()=>setToast(null),4500);return()=>clearTimeout(timer)},[toast]);
+  const mailNotice=useRef(mailReturn?.notice||null);
+  useEffect(()=>{if(!data||!mailNotice.current)return;const n=mailNotice.current;mailNotice.current=null;setToast({message:n.message,error:n.failed})},[data]);
   // While the tab is visible, ask the API whether anything changed (a tiny request) and reload the workspace only when it did:
   // every 3 s while workflows run, otherwise every 10 s, plus a full reload every 5 minutes as a safety net.
   // Nothing runs while the tab is hidden. One check at a time, and errors just wait for the next turn.
