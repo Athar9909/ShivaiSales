@@ -6,6 +6,9 @@
   "rewrites": [
     { "source": "/SutrosXShivai/Solutions/Proposals", "destination": "/SutrosXShivai/Solutions/Proposals/index.html" },
     { "source": "/SutrosXShivai/Solutions/Proposals/voice-pipeline", "destination": "/SutrosXShivai/Solutions/Proposals/voice-pipeline/index.html" },
-    { "source": "/SutrosXShivai/Solutions/Proposals/complete-solution", "destination": "/SutrosXShivai/Solutions/Proposals/complete-solution/index.html" }
+    { "source": "/SutrosXShivai/Solutions/Proposals/complete-solution", "destination": "/SutrosXShivai/Solutions/Proposals/complete-solution/index.html" },
+    { "source": "/VJohnXShivai/Solutions/Proposals", "destination": "/VJohnXShivai/Solutions/Proposals/index.html" },
+    { "source": "/VJohnXShivai/Solutions/Proposals/sales-intelligence", "destination": "/VJohnXShivai/Solutions/Proposals/sales-intelligence/index.html" },
+    { "source": "/VJohnXShivai/Solutions/Proposals/social-content", "destination": "/VJohnXShivai/Solutions/Proposals/social-content/index.html" }
   ]
 }
