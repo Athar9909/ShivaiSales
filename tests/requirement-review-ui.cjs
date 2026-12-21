@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  await page.getByText('Unit price saved for this quotation.').waitFor();
  assert.deepEqual(requests,[{unit_price:80000}]);
  await page.getByRole('button',{name:'Change details',exact:true}).click();
- await page.getByText('Change this line').waitFor();
+ await page.getByText('Change this item').waitFor();
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await page.getByLabel('Message your AI team about this item').fill('Is there a closer catalogue match?');
  await page.getByRole('button',{name:'Send to AI'}).click();

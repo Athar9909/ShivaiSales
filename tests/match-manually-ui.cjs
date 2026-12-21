@@ -10,10 +10,10 @@ const root=path.resolve(__dirname,'../dist');
 // the footer says how many lines still need a product, and "Confirm all N lines" appears once all are matched.
 const user={id:'owner',name:'Owner',email:'owner@example.test',role:'administrator'};
 const product={id:'p1',sku:'TABLE',name:'Meeting table',price:5000,kind:'table',color:'white',stock:10};
-const base={review:'pending',omitted:false,specs:{},source:{file:'',excerpt:''},match:null,differences:[],candidates:[],availability:{available:10},discount:0,price_override:null,unit:'pcs',score:null};
+const base={review:'pending',omitted:false,specs:{},source:{file:'',excerpt:''},match:null,differences:[],candidates:[],availability:{available:1000},discount:0,price_override:null,unit:'pcs',score:null};
 const puts=[];let lines=[
  {...base,id:'l1',description:'white meeting tables (1800 x 900 mm)',quantity:5,product_id:null,price:0},
- {...base,id:'l3',description:'Round coffee table',quantity:2,product_id:null,price:0,candidates:[{id:'p1',name:'Meeting table',sku:'TABLE',color:'white',score:62,differences:['Requested round; catalogue shape is rectangular.'],availability:{available:10}},{id:'p9',name:'Low score chair',sku:'CH',color:'black',score:36,differences:[],availability:{available:1}}]},
+ {...base,id:'l3',description:'Round coffee table',quantity:2,product_id:null,price:0,candidates:[{id:'p1',name:'Meeting table',sku:'TABLE',color:'white',score:62,differences:['Requested round; catalogue shape is rectangular.'],availability:{available:1000}},{id:'p9',name:'Low score chair',sku:'CH',color:'black',score:36,differences:[],availability:{available:1}}]},
  {...base,id:'l2',description:'Black mesh task chair',quantity:45,product_id:'p1',product_name:'Meeting table',sku:'TABLE',price:5000,match:{by:'vertex',reason:'ok'},score:80},
 ];
 const rfq=()=>({id:'r1',number:'RFQ-1',subject:'Test enquiry',status:'needs_review',customer:'Buyer',contact:'Buyer',customer_email:'buyer@example.test',owner:'Owner',received_at:new Date().toISOString(),lines,quote:null,attachments:[],comments:[],history:[],jobs:[],job_events:[],body:'Please quote'});
@@ -31,22 +31,22 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  const box=first.locator('.no-match');await box.waitFor();assert.match(await box.innerText(),/No product matched yet/);
  const matchBtn=box.getByRole('button',{name:'Match manually'});const a=await box.boundingBox(),b=await matchBtn.boundingBox();assert.ok(Math.abs((b.x+b.width/2)-(a.x+a.width/2))<6,'Match manually is centred');
  assert.equal(await first.getByRole('button',{name:'Change details'}).count(),1);assert.equal(await page.getByText('Edit line').count(),0,'old wording is gone');
- assert.equal(await first.getByRole('button',{name:'Confirm this line'}).isDisabled(),true,'cannot confirm a line with no product');
+ assert.equal(await first.getByRole('button',{name:'Confirm this item'}).isDisabled(),true,'cannot confirm a line with no product');
  // The footer says what is missing and offers the next step instead of a button that fails.
- const footer=page.locator('.requirements-footer');assert.match(await footer.innerText(),/2 lines need a product first/);assert.equal(await footer.getByRole('button',{name:/Confirm all/}).count(),0);
+ const footer=page.locator('.requirements-footer');assert.match(await footer.innerText(),/2 items need a product first/);assert.equal(await footer.getByRole('button',{name:/Confirm all/}).count(),0);
  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'match-manually.png')});
  // A line with reasonable catalogue candidates shows them right there, one click to use; weak ones are left out.
  const closest=page.locator('#line-l3 .closest-products');await closest.waitFor();assert.equal(await closest.locator('.closest-product').count(),1,'only candidates scoring 50+ are shown');
  assert.match(await closest.innerText(),/Meeting table/);assert.match(await closest.innerText(),/Requested round/);assert.equal(await page.locator('#line-l1 .closest-products').count(),0,'no suggestions when there is nothing close');
  await closest.getByRole('button',{name:'Use this product'}).click();await page.locator('#line-l3 .closest-products').waitFor({state:'detached'});
  assert.deepEqual(puts.map(x=>[x.id,x.body.product_id,x.body.review]),[['l3','p1','pending']],'chosen but not yet confirmed');
- assert.match(await footer.innerText(),/1 line needs a product first/);
+ assert.match(await footer.innerText(),/1 item needs a product first/);
  // Match manually opens the dialog on the product choice.
- await matchBtn.click();const dialog=page.getByRole('dialog',{name:'Match a product to this line'});await dialog.waitFor();assert.match(await dialog.innerText(),/Step 1\. Pick the catalogue product/);
+ await matchBtn.click();const dialog=page.getByRole('dialog',{name:'Match a product to this item'});await dialog.waitFor();assert.match(await dialog.innerText(),/Step 1\. Pick the catalogue product/);
  await dialog.getByLabel('Catalogue match').selectOption('p1');await dialog.getByRole('button',{name:'Save changes'}).click();
  // Everything matched: one clear button to confirm all lines.
- await footer.getByRole('button',{name:'Confirm all 3 lines'}).waitFor();assert.equal(await footer.getByText(/needs? a product first/).count(),0);
- await footer.getByRole('button',{name:'Confirm all 3 lines'}).click();const confirm=page.getByRole('dialog');assert.match(await confirm.innerText(),/checked all 3 lines/);assert.match(await confirm.innerText(),/Nothing is approved or sent/);
- await confirm.getByRole('button',{name:'Yes, confirm all lines'}).waitFor();
+ await footer.getByRole('button',{name:'Confirm all 3 items'}).waitFor();assert.equal(await footer.getByText(/needs? a product first/).count(),0);
+ await footer.getByRole('button',{name:'Confirm all 3 items'}).click();const confirm=page.getByRole('dialog');assert.match(await confirm.innerText(),/checked all 3 items/);assert.match(await confirm.innerText(),/Nothing is approved or sent/);
+ await confirm.getByRole('button',{name:'Yes, confirm all items'}).waitFor();
  console.log('PASS: Match manually is centred on a line with no product, button names are plain, and Confirm all lines explains what is missing.');
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});

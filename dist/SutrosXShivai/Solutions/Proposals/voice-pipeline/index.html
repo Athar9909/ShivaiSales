@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Proposal 1: Voice integration and voice pipeline · ShivAI x Sutros</title>
 <meta name="description" content="Proposal 1: ShivAI's voice pipeline plugged into Sutros's existing CRM, WhatsApp and email through one trigger API and one outcome webhook.">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#f0f0f0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/SutrosXShivai/Solutions/Proposals/assets/site.css">
 <script src="/SutrosXShivai/Solutions/Proposals/assets/site.js" defer></script>
 </head>
@@ -18,8 +18,9 @@
 <header class="site-header">
 <div class="wrap">
 <a class="brand" href="/SutrosXShivai/Solutions/Proposals">
-<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="#ff4f00"><rect x="2" y="10" width="2.6" height="4" rx="1.3"/><rect x="6.2" y="7" width="2.6" height="10" rx="1.3"/><rect x="10.4" y="3.5" width="2.6" height="17" rx="1.3"/><rect x="14.6" y="7.5" width="2.6" height="9" rx="1.3"/><rect x="18.8" y="10.5" width="2.6" height="3" rx="1.3"/></g></svg></span>
-<span>ShivAI <em>×</em> Sutros<small>Voice automation proposal</small></span>
+<img class="wordmark" src="/SutrosXShivai/Solutions/Proposals/assets/shivai-logo.svg" alt="ShivAI" width="69" height="22">
+<span class="x" aria-hidden="true">×</span>
+<span>Sutros<small>Voice automation proposal</small></span>
 </a>
 <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#menu"/></svg>Menu</button>
 <nav id="nav" class="nav" aria-label="Proposal pages">
@@ -110,12 +111,12 @@
 <div><span class="dot"><svg class="ic lg"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#send"/></svg></span>Deliver<small>Webhook</small></div>
 </div>
 <div class="grid" style="--min:300px">
-<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">1</span><h3>Trigger</h3><ul class="tick"><li>Your system calls the API with the use case, contact and context</li><li>An idempotency key stops duplicate calls</li><li>Queued by priority, so hot leads go first</li></ul></div>
-<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">2</span><h3>Gate</h3><ul class="tick"><li>Calling consent on the request</li><li>DND registry and your do-not-call list</li><li>Calling hours in IST, working days only</li><li>Attempt limit and recent-contact check</li></ul></div>
-<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">3</span><h3>Dial</h3><ul class="tick"><li>Indian caller ID agreed with you</li><li>Ring timeout and no-answer detection</li><li>Unanswered calls go to the retry engine</li></ul></div>
-<div class="card" style="border-color:#5a2a10;background:linear-gradient(160deg,#3a1a08,#1b1c1f 70%)"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">4</span><h3>Converse</h3><ul class="tick"><li>Discloses it is an automated assistant first</li><li>Speech recognition tuned for Indian accents</li><li>AI agent working to the use case's goal and context</li><li>Natural Indian voice, wraps up near 90 seconds</li></ul></div>
-<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">5</span><h3>Wrap up</h3><ul class="tick"><li>Short summary and full transcript</li><li>Disposition from the list agreed per use case</li><li>Next step: slot, callback, date or retry</li><li>"Don't call me" added to suppression</li></ul></div>
-<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px 'Geist Mono',monospace;margin-bottom:10px">6</span><h3>Deliver</h3><ul class="tick"><li>Signed webhook to your CRM</li><li>Retried until your system acknowledges it</li><li>Visible in the call dashboard</li></ul></div>
+<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">1</span><h3>Trigger</h3><ul class="tick"><li>Your system calls the API with the use case, contact and context</li><li>An idempotency key stops duplicate calls</li><li>Queued by priority, so hot leads go first</li></ul></div>
+<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">2</span><h3>Gate</h3><ul class="tick"><li>Calling consent on the request</li><li>DND registry and your do-not-call list</li><li>Calling hours in IST, working days only</li><li>Attempt limit and recent-contact check</li></ul></div>
+<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">3</span><h3>Dial</h3><ul class="tick"><li>Indian caller ID agreed with you</li><li>Ring timeout and no-answer detection</li><li>Unanswered calls go to the retry engine</li></ul></div>
+<div class="card" style="border-color:#24366e;background:linear-gradient(160deg,#0f1d3d,#161b22 70%)"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">4</span><h3>Converse</h3><ul class="tick"><li>Discloses it is an automated assistant first</li><li>Speech recognition tuned for Indian accents</li><li>AI agent working to the use case's goal and context</li><li>Natural Indian voice, wraps up near 90 seconds</li></ul></div>
+<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">5</span><h3>Wrap up</h3><ul class="tick"><li>Short summary and full transcript</li><li>Disposition from the list agreed per use case</li><li>Next step: slot, callback, date or retry</li><li>"Don't call me" added to suppression</li></ul></div>
+<div class="card"><span class="step" style="display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;font:700 13px ui-monospace,Menlo,Consolas,monospace;margin-bottom:10px">6</span><h3>Deliver</h3><ul class="tick"><li>Signed webhook to your CRM</li><li>Retried until your system acknowledges it</li><li>Visible in the call dashboard</li></ul></div>
 </div>
 
 <div class="split mt" style="align-items:center">
@@ -131,13 +132,13 @@
 </ul>
 </div>
 <svg class="loop" viewBox="0 0 360 330" role="img" aria-label="Conversation loop: listen with speech recognition, understand against the goal and context, respond with a natural Indian voice, then listen again. Centre: one goal, under 90 seconds.">
-<defs><marker id="lp" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#ff4f00"/></marker></defs>
+<defs><marker id="lp" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#3b5bdb"/></marker></defs>
 <circle class="ring" cx="180" cy="165" r="110"/>
 <path class="arc" d="M226.5 65.3 A110 110 0 0 1 289.6 174.6" marker-end="url(#lp)"/>
 <path class="arc" d="M243.1 255.1 A110 110 0 0 1 116.9 255.1" marker-end="url(#lp)"/>
 <path class="arc" d="M70.4 174.6 A110 110 0 0 1 133.5 65.3" marker-end="url(#lp)"/>
 <circle class="ctr" cx="180" cy="165" r="50"/>
-<text x="180" y="161" font-size="15" font-weight="700" style="fill:#ff8a52">One goal</text>
+<text x="180" y="161" font-size="15" font-weight="700" style="fill:#8aa4ff">One goal</text>
 <text x="180" y="181" class="sub" font-size="12">under 90 s</text>
 <circle class="nd" cx="180" cy="55" r="44"/>
 <text x="180" y="53" font-size="14" font-weight="600">Listen</text><text x="180" y="70" class="sub">speech to text</text>
@@ -281,7 +282,7 @@
 <div class="mini"><div><span>Goal</span>Capture fit and agree the next step</div><div><span>Asks</span>What stood out, how well it fits, what's missing</div><div><span>Outcomes</span><div class="chips sm"><span class="on">Send proposal</span><span>Second demo</span><span>Needs time, date set</span><span>Not a fit</span></div></div></div></article>
 <article class="card script"><div class="icbox"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#file"/></svg></div><h3>5 · Proposal follow-up</h3>
 <div class="mini"><div><span>Goal</span>Confirm receipt and get the decision timeline</div><div><span>Asks</span>"Did it reach you? When do you expect to decide?"</div><div><span>Outcomes</span><div class="chips sm"><span class="on">Decision date captured</span><span>Call with sales lead</span><span>Resend proposal</span><span>Lost, reason noted</span></div></div></div></article>
-<article class="card script" style="background:#111214;color:#f1f1f3;border-color:#111214"><div class="icbox" style="background:#2a1c14;color:#ff8a52"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div><h3>On every call</h3>
+<article class="card script" style="background:#0d1117;color:#f1f1f3;border-color:#0d1117"><div class="icbox" style="background:#16203a;color:#8aa4ff"><svg class="ic" aria-hidden="true"><use href="/SutrosXShivai/Solutions/Proposals/assets/icons.svg#shield"/></svg></div><h3>On every call</h3>
 <p style="color:#c2c5ca">The disclosure opens the call. "Speak to a person" ends with a callback task. "Don't call me" ends the call politely and suppresses the number on every channel.</p></article>
 </div>
 </div>
@@ -447,7 +448,7 @@
 
 <footer class="foot">
 <div class="wrap">
-<span>Prepared by ShivAI for Sutros · December 2026 · Draft for confirmation</span>
+<span class="fbrand"><img src="/SutrosXShivai/Solutions/Proposals/assets/shivai-logo.svg" alt="ShivAI" width="69" height="22">Prepared for Sutros · December 2026 · Draft for confirmation</span>
 <nav aria-label="Footer"><a href="/SutrosXShivai/Solutions/Proposals">Requirements</a><a href="/SutrosXShivai/Solutions/Proposals/voice-pipeline">Proposal 1</a><a href="/SutrosXShivai/Solutions/Proposals/complete-solution">Proposal 2</a></nav>
 </div>
 </footer>

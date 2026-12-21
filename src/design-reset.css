@@ -861,3 +861,5 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 }
 @media (prefers-reduced-motion: reduce) { .main-shell { transition: none; } }
 .global-search kbd { white-space: nowrap; }
+.stock-check-ok { font-size: 14px; padding: 6px 0 12px; }
+.modal-footer .flex { margin-left: auto; }

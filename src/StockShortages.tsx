@@ -1,10 +1,10 @@
 import React,{useState} from 'react';
 import {AlertCircle,Loader2,PackagePlus} from 'lucide-react';
 import {api,number} from './api';
-import {useApp} from './components';
+import {Button,Modal,useApp} from './components';
 
 /** The products a quotation needs more of than are available, each with a way to update just that product's stock. */
-export default function StockShortages({lines,note}:{lines:any[];note?:string}){
+export default function StockShortages({lines,note,title}:{lines:any[];note?:string;title?:string}){
  const {data,refresh,toast,navigate}=useApp();
  const manager=['administrator','sales_manager'].includes(data.user.role);
  // One row per product: several lines for the same product add up.
@@ -18,7 +18,7 @@ export default function StockShortages({lines,note}:{lines:any[];note?:string}){
   catch(e:any){toast(e.message,true)}finally{setSaving('')}
  }
  return <div className="notice notice-amber stock-shortages" role="alert"><AlertCircle size={18}/><div>
-  <strong>Not enough stock to send this quotation.</strong>
+  <strong>{title||'Not enough stock to send this quotation.'}</strong>
   <p>{note||'Update the stock of these products, or revise the quotation.'}</p>
   <ul>{rows.map((r:any)=>{
    const short=Math.ceil(r.required-r.available),suggested=Math.ceil((r.product?.stock??0)+short),bundle=Array.isArray(r.product?.bom)&&r.product.bom.length>0;
@@ -33,4 +33,18 @@ export default function StockShortages({lines,note}:{lines:any[];note?:string}){
    </li>})}</ul>
   <small className="stock-shortage-hint">“New total stock” is all the units you have, including units held for other quotations.</small>
  </div></div>;
+}
+
+/** Shown when "Confirm all lines" finds products that are out of stock: restock them here, or go on without stock. */
+export function StockCheckDialog({lines,onClose,onContinue}:{lines:any[];onClose:()=>void;onContinue:()=>void}){
+ const short=new Set(lines.filter((l:any)=>!l.omitted&&l.availability&&Number(l.quantity)>Number(l.availability.available)).map((l:any)=>l.product_id||l.id));
+ const open=short.size>0;
+ return <Modal title={open?'Some products are out of stock':'Stock is fine now'} description={open?'The quotation can be prepared, but it cannot be sent until there is enough stock.':'Every product has enough stock.'} onClose={onClose} large>
+  <div className="modal-body">
+   {open?<StockShortages lines={lines} title="Not enough stock" note="Update the stock of these products here, or continue and deal with it later on the quotation page."/>:<p className="stock-check-ok">All the products in this request are in stock. You can confirm the items now.</p>}
+  </div>
+  <div className="modal-footer"><Button variant="ghost" onClick={onClose}>Cancel</Button><span className="flex">
+   {open&&<Button onClick={onContinue} title="Confirm the items now. Sending stays blocked until the stock is updated.">Continue without stock</Button>}
+   <Button variant="primary" disabled={open} onClick={onContinue}>Continue</Button></span></div>
+ </Modal>;
 }
