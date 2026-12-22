@@ -918,3 +918,14 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .stuck-steps { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
 .stuck-steps li { counter-increment: step; display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; }
 .stuck-steps li::before { content: counter(step); flex: none; width: 22px; height: 22px; margin-top: 1px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 650; }
+
+/* Product photo: loader, photo, and the "No image available" tile */
+.photo-frame, .photo-missing { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.photo-frame img { width: 100%; height: 100%; max-height: 190px; object-fit: contain; background: #fff; border-radius: 8px; opacity: 0; transition: opacity .25s ease; }
+.photo-frame.ready img { opacity: 1; }
+.photo-frame.loading { border-radius: 8px; background: linear-gradient(100deg, var(--surface-2) 30%, color-mix(in srgb, var(--surface-2) 40%, #fff) 50%, var(--surface-2) 70%); background-size: 220% 100%; animation: photo-shimmer 1.3s linear infinite; }
+.photo-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+@keyframes photo-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.photo-missing { align-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface-2) 60%, #fff); min-height: 110px; }
+.photo-missing.large { min-height: 170px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .photo-frame.loading { animation: none; } }

@@ -4,6 +4,7 @@ import {Product,api,currency,currencyCode} from './api';
 import {Badge,Button,Field,Modal,SearchInput,Select,canApprove,useApp} from './components';
 import {AvailabilityPanel} from './Pages';
 import Furniture from './Furniture';
+import ProductPhoto from './ProductPhoto';
 
 const MAX_PHOTO=2*1024*1024;
 const KINDS:[string,string][]=[['chair','Chair'],['meeting','Meeting chair'],['lounge','Lounge chair'],['desk','Desk'],['table','Table'],['roundtable','Round table'],['sofa','Sofa'],['cabinet','Cabinet']];
@@ -42,7 +43,7 @@ export function ProductDialog({product:initial,close}:{product:Product;close:()=
   }
 
   const photo=<div className="product-photo-tools">
-    <div className="product-detail-image"><Furniture kind={product.kind} color={product.color} image={product.image_url} large/></div>
+    <div className="product-detail-image"><ProductPhoto image={product.image_url} name={product.name} large/></div>
     {manager&&<div className="product-photo-actions">
       <label className={'btn btn-secondary'+(busy?' disabled':'')}><ImagePlus size={15}/>{busy==='photo'?'Uploading…':product.image_url?'Replace photo':'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];if(f)upload(f);e.target.value=''}}/></label>
       {product.image_id&&<Button onClick={removePhoto} busy={busy==='remove'} disabled={!!busy}><Trash2 size={15}/>Remove</Button>}

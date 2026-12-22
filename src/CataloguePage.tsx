@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Boxes,ChevronLeft,ChevronRight,Download,FileSpreadsheet,FileText,Plus,RefreshCw,Sheet,Tag,Upload,X} from 'lucide-react';
 import {currency,number,Product} from './api';
 import {Button,Empty,PageHead,SearchInput,Select,canApprove,useApp} from './components';
-import Furniture from './Furniture';
+import ProductPhoto from './ProductPhoto';
 import {ExportFormat,exportCatalogue} from './catalogueExport';
 
 /** The catalogue: a grid of products (5 in a row on a normal screen, fewer on small ones, 6-7 on very wide ones)
@@ -141,7 +141,7 @@ export function Catalogue(){
     </div>
     <div className="catalogue-summary" aria-live="polite"><span>{filtered.length===products.length?`${number(products.length)} products`:`${number(filtered.length)} of ${number(products.length)} products`}{shown.length&&filtered.length>shown.length?` · showing ${(current-1)*size+1}–${(current-1)*size+shown.length}`:''}</span>{active&&<button type="button" className="text-button" onClick={clear}><X size={13}/>Clear filters</button>}</div>
     </>}
-    {shown.length?<div className="product-grid-wrap"><div className="product-grid">{shown.map(p=><button className="product-card" key={p.id} onClick={()=>setModal({kind:'product',data:p})}><div className="product-image"><Furniture kind={p.kind} color={p.color} image={p.image_url} large/>{p.bom&&<span className="bom-label"><Boxes size={12}/>BOM available</span>}</div><div className="product-content"><span className="small-label">{p.sku}</span><h3>{p.name}</h3><p>{[p.color,p.material].filter(Boolean).join(' · ')||'\u00a0'}</p><div className="product-bottom"><strong>{p.price?currency(p.price):'No price'}</strong><span className={'stock-caption '+(available(p)<LOW?'low':'')}><span className="status-dot"/>{number(available(p))} available</span></div></div></button>)}</div></div>
+    {shown.length?<div className="product-grid-wrap"><div className="product-grid">{shown.map(p=><button className="product-card" key={p.id} onClick={()=>setModal({kind:'product',data:p})}><div className="product-image"><ProductPhoto image={p.image_url} name={p.name} large/>{p.bom&&<span className="bom-label"><Boxes size={12}/>BOM available</span>}</div><div className="product-content"><span className="small-label">{p.sku}</span><h3>{p.name}</h3><p>{[p.color,p.material].filter(Boolean).join(' · ')||'\u00a0'}</p><div className="product-bottom"><strong>{p.price?currency(p.price):'No price'}</strong><span className={'stock-caption '+(available(p)<LOW?'low':'')}><span className="status-dot"/>{number(available(p))} available</span></div></div></button>)}</div></div>
       :products.length?<Empty title="No products match" description="Try fewer words, or clear the filters." action={active?<Button onClick={clear}>Clear filters</Button>:undefined}/>
       :<Empty title="Your catalogue starts here" description="Add products or import the client’s approved catalogue CSV to begin matching requirements."/>}
     {filtered.length>0&&<nav className="catalogue-pages" aria-label="Catalogue pages">
