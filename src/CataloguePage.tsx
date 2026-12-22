@@ -1,8 +1,9 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {Boxes,ChevronLeft,ChevronRight,Plus,RefreshCw,Tag,Upload,X} from 'lucide-react';
+import {Boxes,ChevronLeft,ChevronRight,Download,FileSpreadsheet,FileText,Plus,RefreshCw,Sheet,Tag,Upload,X} from 'lucide-react';
 import {currency,number,Product} from './api';
 import {Button,Empty,PageHead,SearchInput,Select,canApprove,useApp} from './components';
 import Furniture from './Furniture';
+import {ExportFormat,exportCatalogue} from './catalogueExport';
 
 /** The catalogue: a grid of products (5 in a row on a normal screen, fewer on small ones, 6-7 on very wide ones)
  * with search across everything a product says about itself, filters, sorting and pages. */
@@ -37,6 +38,32 @@ function score(p:Product,tokens:string[]):number{
     total+=best;
   }
   return total;
+}
+
+/** Export button: the products that match the current search and filters, as Excel, CSV or PDF. */
+function ExportMenu({products,workspace,filtered}:{products:Product[];workspace:string;filtered:boolean}){
+  const [open,setOpen]=useState(false),[busy,setBusy]=useState('');
+  const box=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    const close=(e:MouseEvent)=>{if(!box.current?.contains(e.target as Node))setOpen(false)};
+    const esc=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};
+    document.addEventListener('mousedown',close);document.addEventListener('keydown',esc);
+    return()=>{document.removeEventListener('mousedown',close);document.removeEventListener('keydown',esc)};
+  },[open]);
+  const run=(format:ExportFormat)=>{
+    setBusy(format);
+    // Let the menu close and the button show its state before the file is built.
+    setTimeout(()=>{try{exportCatalogue(products,format,workspace)}finally{setBusy('');setOpen(false)}},30);
+  };
+  const items:[ExportFormat,string,string,React.ReactNode][]=[['xlsx','Excel','.xlsx spreadsheet',<FileSpreadsheet size={16}/>],['csv','CSV','.csv, opens anywhere',<Sheet size={16}/>],['pdf','PDF','.pdf, easy to print or share',<FileText size={16}/>]];
+  return <div className="export-menu" ref={box}>
+    <Button onClick={()=>setOpen(o=>!o)} disabled={!products.length} aria-haspopup="menu" aria-expanded={open}><Download size={16}/>Export</Button>
+    {open&&<div className="export-pop" role="menu">
+      <p>{products.length} product{products.length===1?'':'s'}{filtered?' matching your filters':' in the catalogue'}</p>
+      {items.map(([format,name,note,icon])=><button key={format} type="button" role="menuitem" disabled={!!busy} onClick={()=>run(format)}>{busy===format?<RefreshCw size={16} className="spin"/>:icon}<span><b>{name}</b><small>{note}</small></span></button>)}
+    </div>}
+  </div>;
 }
 
 export function Catalogue(){
@@ -94,7 +121,7 @@ export function Catalogue(){
   const numbers=useMemo(()=>{const list:(number|'…')[]=[];for(let n=1;n<=pages;n++)if(n===1||n===pages||Math.abs(n-current)<=2)list.push(n);else if(list[list.length-1]!=='…')list.push('…');return list},[pages,current]);
 
   return <div className="catalogue-page">
-    <PageHead eyebrow="THE RIGHT PRODUCT STARTS HERE" title="Your catalogue, connected." description="Specifications, pricing, and stock. One trusted source for every quotation." actions={canApprove(data.user.role)&&<>{products.length>0&&<Button onClick={()=>setModal({kind:'set-prices'})}><Tag size={16}/>{missingPrices?'Set prices ('+missingPrices+' missing)':'Edit prices'}</Button>}<Button onClick={()=>setModal({kind:'catalogue-import'})}><Upload size={16}/>Import catalogue</Button><Button variant="primary" onClick={()=>setModal({kind:'new-product'})}><Plus size={16}/>Add product</Button></>}/>
+    <PageHead eyebrow="THE RIGHT PRODUCT STARTS HERE" title="Your catalogue, connected." description="Specifications, pricing, and stock. One trusted source for every quotation." actions={<>{products.length>0&&<ExportMenu products={filtered} workspace={data.workspace?.name||''} filtered={filtered.length!==products.length}/>}{canApprove(data.user.role)&&<>{products.length>0&&<Button onClick={()=>setModal({kind:'set-prices'})}><Tag size={16}/>{missingPrices?'Set prices ('+missingPrices+' missing)':'Edit prices'}</Button>}<Button onClick={()=>setModal({kind:'catalogue-import'})}><Upload size={16}/>Import catalogue</Button><Button variant="primary" onClick={()=>setModal({kind:'new-product'})}><Plus size={16}/>Add product</Button></>}</>}/>
     {products.length>0&&<>
     <div className="catalogue-toolbar" ref={top}>
       <div className="pills" role="tablist" aria-label="Categories">
