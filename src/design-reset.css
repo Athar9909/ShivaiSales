@@ -932,3 +932,28 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 
 /* The count inside the selected pill takes the pill's own colour, so it stays readable on the dark background. */
 .pills button.active span { color: inherit; opacity: .78; }
+
+/* Pause work */
+.pause-work-button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 12.5px; font-weight: 550; color: var(--text-2); }
+.pause-work-button:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--text) 18%, var(--line)); }
+.pause-work-button span { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.pause-dialog { display: grid; gap: 18px; }
+.pause-empty { margin: 8px 0; color: var(--muted); text-align: center; }
+.pause-all { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+.pause-all label, .pause-row label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.pause-section h3 { margin: 0; font-size: 13.5px; }
+.pause-section h3 span { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 550; }
+.pause-section > p { margin: 3px 0 8px; font-size: 12.5px; color: var(--muted); }
+.pause-section ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.pause-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+.pause-row.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); }
+.pause-row.paused { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pause-row label { width: 100%; }
+.pause-row-main { display: grid; gap: 2px; min-width: 0; flex: 1; font-size: 13px; }
+.pause-row-main > span { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pause-row-main small { color: var(--muted); font-size: 12px; }
+.pause-row-progress { flex: none; width: 70px; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.pause-row-progress i { display: block; height: 100%; background: var(--primary); }
+.pause-row label { align-items: flex-start; }
+.pause-row input[type=checkbox], .pause-all input[type=checkbox] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--primary); }
+.pause-row-progress { align-self: center; }
