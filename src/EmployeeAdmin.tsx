@@ -1,3 +1,4 @@
+import {AgentFace,faceFor} from './AgentFace';
 import React,{useState} from 'react';
 import {Activity,ArrowLeft,BarChart3,Bot,CheckCheck,Clock,Download,FileText,Headphones,Layers,MessageSquare,Pause,Pencil,Phone,Play,Plus,Trash2} from 'lucide-react';
 import {api,ago,currency,date} from './api';
@@ -19,7 +20,7 @@ const stageName=(stage:string)=>stage==='clarification'?'Voice clarification':EM
 const EVENT_LABELS:Record<string,string>={'employee.task_completed':'Completed an assigned task','employee.task_queued':'Queued an assigned task','automation.needs_human':'Asked a person to review','email.reply_prepared':'Prepared a reply draft','email.schedule_invalidated':'Cancelled an outdated scheduled reply','email.scheduled_reply_sent':'Sent a scheduled reply','email.reply_sent':'Sent an approved reply','line.instruction_applied':'Applied an item instruction','line.employee_replied':'Answered an item discussion'};
 const eventName=(action:string)=>EVENT_LABELS[action]||actionName(action);
 
-export function EmployeeAvatar({employee,size=28}:{employee:any;size?:number}){return <span className={'employee-avatar '+employee.color}>{employee.kind==='voice'?<Headphones size={size}/>:<Bot size={size}/>}<i className={employee.active?'':'paused'}/></span>}
+export function EmployeeAvatar({employee,size=28}:{employee:any;size?:number}){return <span className={'employee-avatar '+employee.color}>{faceFor(employee.name)?<AgentFace name={employee.name} size={size*2}/>:employee.kind==='voice'?<Headphones size={size}/>:<Bot size={size}/>}<i className={employee.active?'':'paused'}/></span>}
 
 export function EmployeeFormDialog({employee,onClose}:{employee?:any;onClose:()=>void}){
   const {refresh,toast,navigate,route}=useApp();

@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {AgentFace,faceFor} from './AgentFace';
 import {ArrowLeft,ArrowRight,Building2,Check,FileUp,Package,Phone,Plus,Users} from 'lucide-react';
 import {Avatar,Badge,Button,Field,Select,useApp} from './components';
 
@@ -68,7 +69,7 @@ export default function Onboarding(){
 
       {step===2&&<>
         <h2>Meet your AI team</h2><p>They work every enquiry together, and Vera checks their work and retries anything incomplete. You approve before anything goes out.</p>
-        <ul className="onboarding-team">{data.employees.map((e:any,i:number)=><li key={e.id}><Avatar name={e.name} color={i}/><div><strong>{e.name}</strong><span>{e.title||e.role||''}</span></div><span className="onboarding-badges">{e.kind==='voice'&&<Badge><Phone size={12}/>Voice</Badge>}<Badge status={e.active?'active':'paused'}>{e.active?'Ready':'Paused'}</Badge></span></li>)}</ul>
+        <ul className="onboarding-team">{data.employees.map((e:any,i:number)=><li key={e.id}>{faceFor(e.name)?<AgentFace name={e.name} size={72}/>:<Avatar name={e.name} color={i}/>}<div><strong>{e.name}</strong><span>{e.title||e.role||''}</span></div><span className="onboarding-badges">{e.kind==='voice'&&<Badge><Phone size={12}/>Voice</Badge>}<Badge status={e.active?'active':'paused'}>{e.active?'Ready':'Paused'}</Badge></span></li>)}</ul>
         <div className="onboarding-actions"><Button onClick={()=>setStep(1)}><ArrowLeft size={16}/>Back</Button><Button variant="primary" busy={busy} onClick={finish}>Finish setup<Check size={16}/></Button></div>
       </>}
     </section>

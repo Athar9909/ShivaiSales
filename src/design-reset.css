@@ -957,3 +957,12 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .pause-row label { align-items: flex-start; }
 .pause-row input[type=checkbox], .pause-all input[type=checkbox] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--primary); }
 .pause-row-progress { align-self: center; }
+
+/* Portraits of the AI team */
+.agent-face { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: inherit; }
+.employee-avatar:has(.agent-face), .employee-work-avatar:has(.agent-face), .line-employee-avatar:has(.agent-face) { padding: 0; overflow: hidden; background: #e9ecf2; }
+.employee-work-avatar:has(.agent-face) { width: 42px; height: 42px; }
+.reference-stage-person > span:has(.agent-face) { padding: 0; overflow: hidden; background: #e9ecf2; width: 42px; height: 42px; }
+.reference-employee-chips button .agent-face { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.onboarding-team .agent-face { width: 36px; height: 36px; border-radius: 50%; }
+.reference-employee-chips button.is-paused { opacity: .6; } .reference-employee-chips button.is-paused .agent-face { filter: grayscale(1); }
