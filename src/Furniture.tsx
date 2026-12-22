@@ -1,6 +1,11 @@
-/** A product picture: the uploaded photo when there is one, otherwise an illustration of its kind. */
+import {useEffect,useState} from 'react';
+
+/** A product picture: the uploaded photo when there is one, otherwise an illustration of its kind.
+ * A photo link that no longer works (they expire) falls back to the illustration instead of a broken picture. */
 export default function Furniture({kind='chair',color='Black',large=false,image}:{kind?:string;color?:string;large?:boolean;image?:string|null}) {
-  if(image)return <img src={image} alt={`${color} ${kind}`} className={'furniture furniture-photo '+(large?'large':'')} loading="lazy"/>;
+  const [broken,setBroken]=useState<string|null>(null);
+  useEffect(()=>{setBroken(null)},[image]);
+  if(image&&broken!==image)return <img src={image} alt={`${color} ${kind}`} className={'furniture furniture-photo '+(large?'large':'')} loading="lazy" onError={()=>setBroken(image)}/>;
   color=color||'Black';
   const paint = color.toLowerCase().includes('oak')?'#cba77a':color==='Cream'?'#e9dfcd':color==='White'?'#dbe1e4':color==='Walnut'?'#8b6250':color==='Grey'?'#9da4ad':'#3c4651';
   const dark = '#2c3642', light='#c3cbd1';

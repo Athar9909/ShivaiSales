@@ -72,7 +72,14 @@ const bootKey = (who: string) => `boot|${who}`;
 export async function savedWorkspace<T>(who: string): Promise<{ scope: string; data: T } | null> {
   const row = await run<Entry>('readonly', store => store.get(bootKey(who)));
   if (!row || Date.now() - row.at > MAX_AGE_MS) return null;
-  return row.value as { scope: string; data: T };
+  return withoutPhotoLinks(row.value as { scope: string; data: T });
+}
+/** Product photo links are signed and stop working after about an hour, so a saved copy never keeps them: the
+ * pictures come back with the fresh data, and until then the illustration shows instead of a broken image. */
+function withoutPhotoLinks<T>(saved: { scope: string; data: T }): { scope: string; data: T } {
+  const data: any = saved?.data;
+  if (!data || !Array.isArray(data.products)) return saved;
+  return { ...saved, data: { ...data, products: data.products.map((p: any) => (p && p.image_url ? { ...p, image_url: null } : p)) } };
 }
 export function saveWorkspace(who: string, data: { scope: string; data: unknown }) {
   void run('readwrite', store => store.put({ key: bootKey(who), scope: 'boot', path: bootKey(who), value: data, at: Date.now() } as Entry));
