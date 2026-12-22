@@ -13,7 +13,7 @@ const operations={metrics:{running:1,queued:0,completed_today:7,completed_week:2
   active:[{job_id:'a1',rfq_id:'ra1',number:'RFQ-2612-1070',customer:'Acme',subject:'Desks',status:'running',stage:'extraction',stage_label:'Extract the requested items',employee:'Maya',steps:[],progress:35,remaining_ms:120000,stage_started_at:new Date(Date.now()-14000).toISOString()}],
   feed:[{id:'f1',at:new Date(Date.now()-3000).toISOString(),type:'stage_started',rfq_id:'ra1',rfq_number:'RFQ-2612-1070',text:'Maya started to extract the requested items'},{id:'f2',at:new Date(Date.now()-90000).toISOString(),type:'completed',rfq_id:'ra2',rfq_number:'RFQ-2612-1069',text:'Workflow finished. Ready for your review'}],
   attention:[
-    stuck('s1','RFQ-2612-1061','matching',help('2 of 4 items have no matching product in your catalogue.')),
+    stuck('s1','RFQ-2612-1061','matching',{...help('2 of 4 items have no matching product in your catalogue.'),why:'The items may be missing from your catalogue, or named very differently.',steps:['Press “Fix it myself” to open the RFQ.','For each item, press “Match manually” and pick the right product.','Press “Confirm all items”.']}),
     stuck('s2','RFQ-2612-1062','pricing',help('One product has no price.')),
     // An older backend sent a raw technical error as if the person had to fix it.
     stuck('s4','RFQ-2612-1064','stock',{kind:'needs_you',title:'ShivAi needs your help',message:"API endpoint '/api/v1/appointment-crm/sales-agent/jobs/s4/start' not found",next:'Press “Retry”.',technical:"API endpoint '/api/v1/appointment-crm/sales-agent/jobs/s4/start' not found"}),
@@ -56,6 +56,10 @@ const shots=process.env.SHOTS;
   assert.ok(box.y>=0&&box.y+box.height<=view.height+1,'popup fits on the screen: '+JSON.stringify({box,view}));
   assert.equal(await page.evaluate(()=>document.querySelector('.modal-backdrop').parentElement===document.body),true,'popup is not inside a page section');
   assert.match(await dialog.innerText(),/RFQ-2612-1061 is stuck/);assert.match(await dialog.innerText(),/1 of 3/);assert.match(await dialog.innerText(),/What happened\?/);
+  // A known problem says why it stopped and lists numbered steps to follow.
+  assert.match(await dialog.innerText(),/Why did it stop\?/);assert.match(await dialog.innerText(),/What to do now/);
+  const steps=dialog.locator('.stuck-steps li');assert.equal(await steps.count(),3);assert.match(await steps.nth(1).innerText(),/Match manually/);
+  assert.equal(await steps.first().evaluate(li=>getComputedStyle(li,'::before').content),'counter(step)','steps carry a number badge');
   await dialog.getByRole('button',{name:/Next \(2 more\)/}).click();
   assert.match(await dialog.innerText(),/RFQ-2612-1062 is stuck/);assert.match(await dialog.innerText(),/2 of 3/);
   await dialog.getByRole('button',{name:/Next \(1 more\)/}).click();

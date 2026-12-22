@@ -60,7 +60,9 @@ function StuckPopup({a,index,total,remaining,employee,busy,canEdit:editor,onRetr
   return <Modal title={`${a.number} is stuck`} description={`${a.customer||'Customer'} · ${a.subject}${total>1?` · ${index} of ${total}`:''}`} onClose={onLater}><div className="modal-body stuck-popup">
     <div className="stuck-where"><span>Step {card+1} of 4 · {STAGE_CARDS[card].label}</span>{employee&&<span>{employee} was working on it</span>}</div>
     <p className="stuck-headline">{x?.title||'The work stopped.'}</p><h3>What happened?</h3><p>{x?.message||friendly(a.attention?.issues?.[0])||'ShivAi could not finish this step.'}</p>
-    <h3>What can you do?</h3><p>{auto?`Nothing right now. ShivAi will try again by itself at ${clock(x.retry_at)}. If you want, press “Try again” now.`:x?.next||'Press “Try again”, or open the RFQ and fix it.'}</p>
+    {x?.why&&!auto&&<><h3>Why did it stop?</h3><p>{x.why}</p></>}
+    <h3>{x?.steps?.length&&!auto?'What to do now':'What can you do?'}</h3>
+    {x?.steps?.length&&!auto?<ol className="stuck-steps">{x.steps.map((step:string)=><li key={step}>{step}</li>)}</ol>:<p>{auto?`Nothing right now. ShivAi will try again by itself at ${clock(x.retry_at)}. If you want, press “Try again” now.`:x?.next||'Press “Try again”, or open the RFQ and fix it.'}</p>}
     <ul className="stuck-options"><li><b>Try again</b> – ShivAi starts again from this step.</li><li><b>Fix it myself</b> – opens the RFQ so you can change it.</li><li><b>Ask ShivAi to fix it</b> – the assistant looks at the problem with you.</li></ul>
     {x?.technical&&<details className="stuck-technical"><summary>Details for support</summary><code>{x.technical}</code></details>}
   </div><div className="modal-footer stuck-footer"><Button variant="ghost" onClick={onLater}>{remaining>1?`Next (${remaining-1} more)`:'Close'}</Button><span className="flex"><Button onClick={onAsk}><Sparkles size={15}/>Ask ShivAi to fix it</Button><Button onClick={onFix}><Pencil size={15}/>Fix it myself</Button>{editor&&<Button variant="primary" busy={busy===a.job_id+'retry'} onClick={onRetry}><RotateCcw size={15}/>Try again</Button>}</span></div></Modal>;

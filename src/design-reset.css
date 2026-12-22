@@ -913,3 +913,8 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .export-pop button span { display: grid; line-height: 1.25; }
 .export-pop button b { font-size: 13px; font-weight: 600; }
 .export-pop button small { font-size: 12px; color: var(--muted); }
+
+/* Numbered steps in the "needs your help" window */
+.stuck-steps { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.stuck-steps li { counter-increment: step; display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; }
+.stuck-steps li::before { content: counter(step); flex: none; width: 22px; height: 22px; margin-top: 1px; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: #fff; font-size: 12px; font-weight: 650; }
