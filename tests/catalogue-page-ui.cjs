@@ -18,6 +18,9 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});return route.fulfill({headers,json:{data:p.endsWith('/changes')?{version:1,changed:false}:p.includes('/assistant')?[]:bootstrap}})});
  await page.goto(`http://127.0.0.1:${server.address().port}/#/catalogue`);
  const cards=page.locator('.catalogue-page .product-card');await cards.first().waitFor();
+ // The count in the selected category pill is as readable as its name (it used to be dark grey on the dark pill).
+ const pillColours=await page.locator('.catalogue-page .pills button.active').evaluate(b=>{const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number),lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(r)+.7152*f(g)+.0722*f(b)},bg=rgb(getComputedStyle(b).backgroundColor),fg=rgb(getComputedStyle(b.querySelector('span')).color),a=lum(bg),c=lum(fg);return {ratio:(Math.max(a,c)+.05)/(Math.min(a,c)+.05),same:getComputedStyle(b).color===getComputedStyle(b.querySelector('span')).color}});
+ assert.ok(pillColours.ratio>=4.5,'selected pill count contrast '+pillColours.ratio.toFixed(1));assert.equal(pillColours.same,true);
  const columns=()=>page.locator('.catalogue-page .product-grid').evaluate(g=>getComputedStyle(g).gridTemplateColumns.split(' ').length);
  // Columns by screen width: 5 on a normal screen, fewer when small, 6-7 when very wide.
  const byWidth={};for(const w of [600,820,1100,1366,1830,2100,2560]){await page.setViewportSize({width:w,height:1100});await page.waitForTimeout(150);byWidth[w]=await columns()}

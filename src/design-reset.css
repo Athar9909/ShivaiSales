@@ -929,3 +929,6 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .photo-missing { align-content: center; gap: 8px; color: var(--muted); font-size: 12.5px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface-2) 60%, #fff); min-height: 110px; }
 .photo-missing.large { min-height: 170px; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .photo-frame.loading { animation: none; } }
+
+/* The count inside the selected pill takes the pill's own colour, so it stays readable on the dark background. */
+.pills button.active span { color: inherit; opacity: .78; }
