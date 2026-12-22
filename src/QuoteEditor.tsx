@@ -46,7 +46,9 @@ const QuoteEditor=forwardRef<QuoteEditorHandle,{rfqId:string;quote:any;canPrice:
   const live=lines.map((l:any)=>current(l));
   const subtotal=live.reduce((n:number,l:any)=>n+l.gross,0),discount=live.reduce((n:number,l:any)=>n+l.reduction,0);
   const delivery=quote.totals.delivery||0,installation=quote.totals.installation||0,vatBps=quote.totals.vat_bps??500;
-  const net=subtotal-discount+delivery+installation,vat=Math.round(net*vatBps/10000);
+  // The whole-quotation discount follows the new figures: a percentage of what is left after item discounts, or a fixed amount.
+  const whole=quote.totals.order_discount_value>0?(quote.totals.order_discount_type==='percent'?Math.round((subtotal-discount)*Math.min(10000,quote.totals.order_discount_value)/10000):Math.min(subtotal-discount,quote.totals.order_discount_value)):0;
+  const net=subtotal-discount-whole+delivery+installation,vat=Math.round(net*vatBps/10000);
 
   function changes(line:any){
     const d=drafts[line.id]||{},out:Record<string,any>={};
@@ -127,7 +129,7 @@ const QuoteEditor=forwardRef<QuoteEditorHandle,{rfqId:string;quote:any;canPrice:
         <td className="align-right"><input className="quote-input quote-number quote-discount" type="number" min="0" max="100" step="0.5" aria-label={`Discount for item ${i+1} in percent`} value={d.discount??String((line.discount||0)/100)} onChange={e=>set(line.id,{discount:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/></td>
         <td className="align-right money">{saving[line.id]&&<Loader2 size={12} className="spin"/>} {currency(now.total)}</td>
       </tr>})}</tbody></table></div>
-    <QuoteTotals rows={[['Subtotal',subtotal],['Discount',-discount],['Delivery',delivery],['Installation',installation],[`VAT (${vatBps/100}%)`,vat]]} total={net+vat}/>
+    <QuoteTotals rows={[['Subtotal',subtotal] as [string,number],['Discount',-discount] as [string,number],...(whole>0?[[`Quotation discount${quote.totals.order_discount_type==='percent'?` (${quote.totals.order_discount_value/100}%)`:''}`,-whole] as [string,number]]:[]),['Delivery',delivery],['Installation',installation],[`VAT (${vatBps/100}%)`,vat]]} total={net+vat}/>
   </>;
 });
 export default QuoteEditor;

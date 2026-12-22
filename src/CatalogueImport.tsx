@@ -159,7 +159,14 @@ export default function CatalogueImport({close}:{close:()=>void}){
     if(!rows||!preview)return;setSaving('Saving products…');setError('');
     try{
       const chosen=rows.filter(r=>r.include);
-      const result=await api('/catalogue/import/apply',{file_name:file?.name||'',mode:preview.mode,rows:chosen.map(r=>({sku:r.sku.trim(),name:r.name.trim(),description:r.description,stock:r.stock,price:r.price,color:r.color,material:r.material,category:r.category,kind:r.kind,note:r.note}))});
+      // Sent in batches of 150, so a very large file never runs into the server's time limit in one request.
+      const body=chosen.map(r=>({sku:r.sku.trim(),name:r.name.trim(),description:r.description,stock:r.stock,price:r.price,color:r.color,material:r.material,category:r.category,kind:r.kind,note:r.note}));
+      const result:{created:number;updated:number;skipped:number;stock_changes:number;products:Record<string,string>}={created:0,updated:0,skipped:0,stock_changes:0,products:{}};
+      for(let n=0;n<body.length;n+=150){
+        if(body.length>150)setSaving(`Saving products ${Math.min(n+150,body.length)} of ${body.length}…`);
+        const part:any=await api('/catalogue/import/apply',{file_name:file?.name||'',mode:preview.mode,rows:body.slice(n,n+150)});
+        result.created+=part.created||0;result.updated+=part.updated||0;result.skipped+=part.skipped||0;result.stock_changes+=part.stock_changes||0;Object.assign(result.products,part.products||{});
+      }
       let photos=0,photoErrors=0;
       const queue=chosen.filter(r=>pictures.has(r.key)&&result.products[r.sku.trim()]);
       for(let i=0;i<queue.length;i+=4){
