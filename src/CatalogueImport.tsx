@@ -86,10 +86,38 @@ async function cutPictures(pdf:any,rows:Row[],progress:(text:string)=>void){
   return out;
 }
 
+/** The pictures embedded in an Excel sheet, one per product row: the picture that starts on the product's row (or the only one
+ * touching it), shrunk to a JPEG like the PDF photos. Rows without a clear picture get none. */
+async function sheetPictures(file:File,rows:Row[],progress:(text:string)=>void):Promise<Map<string,Picture>>{
+  const out=new Map<string,Picture>();
+  const {extractOfficeReference}=await import('./officeReferenceImages');
+  let index:ReturnType<typeof extractOfficeReference>;
+  try{index=extractOfficeReference(await file.arrayBuffer(),'spreadsheet')}catch{return out}
+  try{
+    const sheet=index.sheets[0],images=index.images.filter(i=>i.sheet===sheet&&i.fromRow&&i.toRow);
+    if(!images.length)return out;
+    const pick=(row:number)=>{const related=images.filter(i=>i.fromRow!<=row&&i.toRow!>=row),starting=related.filter(i=>i.fromRow===row);return starting.length===1?starting[0]:related.length===1?related[0]:null};
+    const wanted=rows.map(r=>({row:r,at:Number((r.source.match(/row (\d+)\s*$/i)||[])[1])})).filter(x=>x.at>0).map(x=>({...x,image:pick(x.at)})).filter(x=>x.image);
+    const shrunk=new Map<string,Promise<Picture|null>>();
+    const shrink=(url:string)=>{let job=shrunk.get(url);if(!job){job=(async()=>{try{
+      const bitmap=await createImageBitmap(await (await fetch(url)).blob());
+      const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const c=canvas.getContext('2d')!;c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+      const blob:Blob|null=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.86));
+      return blob?{blob,url:URL.createObjectURL(blob),width:canvas.width,height:canvas.height}:null}catch{return null}})();shrunk.set(url,job)}return job};
+    let done=0;
+    for(let i=0;i<wanted.length;i+=6){
+      progress(`Preparing product photos ${Math.min(i+6,wanted.length)} of ${wanted.length}…`);
+      await Promise.all(wanted.slice(i,i+6).map(async x=>{const picture=await shrink(x.image!.url);if(picture){out.set(x.row.key,picture);done++}}));
+    }
+  }finally{for(const image of index.images)URL.revokeObjectURL(image.url)}
+  return out;
+}
+
 const money=(cents:number|null)=>cents===null?'':(cents/100).toFixed(2);
 
 export default function CatalogueImport({close}:{close:()=>void}){
-  const {refresh,toast}=useApp();
+  const {refresh,toast,data}=useApp();
   const [mode,setMode]=useState<Mode>('catalogue');
   const [file,setFile]=useState<File|null>(null);
   const [preview,setPreview]=useState<Preview|null>(null);
@@ -112,6 +140,12 @@ export default function CatalogueImport({close}:{close:()=>void}){
         if(chosen.size>4*1024*1024)throw new Error('Use an Excel or CSV file under 4 MB.');
         setStatus('Reading the sheet…');const form=new FormData();form.append('mode',currentMode);if(stockColumn)form.append('stock_column',stockColumn);form.append('file',chosen);
         result=await api('/catalogue/import/preview',form);
+        // Pictures inside an Excel sheet become product photos too (as with PDFs). A product that is already in the
+        // catalogue without a photo is offered the photo as an update.
+        if(currentMode==='catalogue'&&/\.(xlsx|xlsm)$/i.test(chosen.name)&&!pictures.size){
+          const found=await sheetPictures(chosen,result.rows,setStatus);
+          if(found.size){setPictures(found);result={...result,rows:result.rows.map(r=>{const hasPhoto=r.existing&&data.products.find(p=>p.sku===r.existing!.sku)?.image_url;return found.has(r.key)&&r.action==='unchanged'&&!hasPhoto?{...r,action:'update' as const,include:true}:r})}}
+        }
       }
       setPreview(result);
     }catch(e:any){setError(e.message||'The file could not be read.')}finally{setStatus('')}
