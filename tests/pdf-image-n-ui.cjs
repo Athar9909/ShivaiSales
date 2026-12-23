@@ -21,13 +21,15 @@ const lines=[
 const rfq={id:'r1',number:'RFQ-1',subject:'Reference images',status:'needs_review',customer:'Buyer',contact:'Buyer',customer_email:'buyer@example.test',owner:'Owner',received_at:new Date().toISOString(),lines,quote:null,attachments:[{id:'a1',name:'RFQ_Reference_Images_05.pdf',sha256:'x',size:pdfBytes.length}],comments:[],history:[],jobs:[],job_events:[],body:'Please quote'};
 const bootstrap={user,workspace:{id:'w1',name:'Workspace',onboarded:true},version:1,features:{},settings:{company:'Company',automation:true},products:[],rfqs:[],customers:[],team:[user],jobs:[],employees:[],employee_runs:[],mailboxes:[],integrations:{},requirements:[]};
 const server=http.createServer((req,res)=>{const f=path.join(root,req.url.startsWith('/assets/')?req.url:'index.html');res.setHeader('Content-Type',f.endsWith('.css')?'text/css':f.endsWith('.js')?'application/javascript':f.endsWith('.mjs')?'application/javascript':'text/html');try{res.end(fs.readFileSync(f))}catch{res.statusCode=404;res.end()}});
+// Items on the RFQ page are closed until clicked: open them all before checking their details.
+async function openItems(page){await page.locator('.requirement').first().waitFor();const all=page.getByRole('button',{name:'Expand all'});if(await all.count())await all.click();else{const one=page.locator('.requirement-chevron[aria-expanded="false"]').first();if(await one.count())await one.click()}await page.locator('.requirement-body').first().waitFor()}
 (async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
  const page=await browser.newPage({viewport:{width:1440,height:1200}});
  await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test'})));
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(p.endsWith('/attachments/a1'))return route.fulfill({headers,contentType:'application/pdf',body:pdfBytes});
   return route.fulfill({headers,json:{data:p.endsWith('/rfqs/r1')?rfq:p.endsWith('/changes')?{version:1,changed:false}:p.includes('/discussion')?[]:bootstrap}})});
- await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);await openItems(page);
  const shown={};
  for(const id of ['l1','l2','l4','l5']){
   const line=page.locator('#line-'+id);const img=line.locator('.customer-reference img[alt="Customer\'s product reference"]');

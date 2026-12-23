@@ -19,6 +19,8 @@ const user={id:'owner',name:'Owner',email:'owner@example.test',role:'administrat
 const base={review:'pending',omitted:false,specs:{},match:null,differences:[],candidates:[],availability:{available:10},discount:0,price_override:null,unit:'Nos',score:null,product_id:null,price:0,quantity:2};
 const types={'.css':'text/css','.js':'application/javascript','.mjs':'application/javascript'};
 const server=http.createServer((req,res)=>{const f=path.join(root,req.url.startsWith('/assets/')?req.url:'index.html');res.setHeader('Content-Type',types[path.extname(f)]||'text/html');try{res.end(fs.readFileSync(f))}catch{res.statusCode=404;res.end()}});
+// Items on the RFQ page are closed until clicked: open them all before checking their details.
+async function openItems(page){await page.locator('.requirement').first().waitFor();const all=page.getByRole('button',{name:'Expand all'});if(await all.count())await all.click();else{const one=page.locator('.requirement-chevron[aria-expanded="false"]').first();if(await one.count())await one.click()}await page.locator('.requirement-body').first().waitFor()}
 (async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
  // The item text of each row, as ShivAi saves it: read from the workbook itself.
  const reader=await browser.newPage();await reader.goto('about:blank');await reader.addScriptTag({content:bundle});
@@ -33,7 +35,7 @@ const server=http.createServer((req,res)=>{const f=path.join(root,req.url.starts
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(p.endsWith('/attachments/a1'))return route.fulfill({headers,contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:xlsxBytes});
   return route.fulfill({headers,json:{data:p.endsWith('/rfqs/r1')?rfq:p.endsWith('/changes')?{version:1,changed:false}:p.includes('/discussion')?[]:bootstrap}})});
- await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);await openItems(page);
  for(const row of Object.keys(rowsToCheck)){
   const line=page.locator('#line-l'+row),img=line.locator('.customer-reference img[alt="Customer\'s product reference"]');
   try{await img.waitFor({timeout:45000})}catch(e){console.error('row '+row+':',(await line.locator('.customer-reference').innerText()).slice(0,300));throw e}

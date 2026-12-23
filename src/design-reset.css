@@ -966,3 +966,46 @@ body { background: linear-gradient(140deg,#f8faff 0%,#e8f1ff 53%,#d9e8fb 100%); 
 .reference-employee-chips button .agent-face { width: 20px; height: 20px; border-radius: 50%; flex: none; }
 .onboarding-team .agent-face { width: 36px; height: 36px; border-radius: 50%; }
 .reference-employee-chips button.is-paused { opacity: .6; } .reference-employee-chips button.is-paused .agent-face { filter: grayscale(1); }
+
+/* ---- Requirement items: compact rows that open on click ---- */
+.requirements-head-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.requirement { padding: 12px 18px; transition: background .15s; }
+.requirement.collapsed:hover { background: color-mix(in srgb, var(--primary) 4%, transparent); }
+.requirement.open { padding: 16px 18px 20px; background: color-mix(in srgb, var(--surface-2) 35%, var(--surface)); }
+.requirement-heading { align-items: center; margin-bottom: 0; cursor: pointer; }
+.requirement.open .requirement-heading { margin-bottom: 14px; }
+.requirement-heading > div:not(.requirement-summary) { flex: 1; min-width: 0; }
+.requirement-heading h3 { font-size: 14px; }
+.requirement-heading .btn { padding: 6px 10px; font-size: 12px; }
+.requirement-summary { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; font-weight: 600; min-width: 0; }
+.requirement-summary > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.requirement-summary.matched { color: var(--green, #15803d); }
+.requirement-summary.unmatched { color: var(--amber); }
+.requirement-summary.unavailable { color: var(--muted); }
+.requirement.omitted h3 { text-decoration: line-through; color: var(--muted); }
+.requirement-chevron { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text-2); cursor: pointer; }
+.requirement-chevron:hover { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.mark-unavailable { color: var(--text-2); }
+.requirement-body { animation: requirement-open .16s ease-out; }
+@keyframes requirement-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* What the customer sent beside the product (or the "no product" box), not stacked with an empty column. */
+.comparison-row.has-source .no-match { grid-column: auto; padding: 18px 16px; }
+.no-match-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.no-match.unavailable { border-color: var(--line); background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); color: var(--muted); }
+.no-match.unavailable svg { color: var(--muted); }
+
+/* The item chat: one line until opened. */
+.line-discussion.closed { padding: 10px 14px; }
+button.line-discussion-heading { width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.line-discussion.closed .line-discussion-heading { margin-bottom: 0; }
+button.line-discussion-heading > svg { flex: none; color: var(--muted); }
+
+/* Footer: the numbers of the items still without a product. */
+.requirements-footer > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.requirements-footer .muted { flex-basis: 100%; font-size: 12px; }
+.footer-line-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.footer-line-chip { min-width: 34px; height: 28px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); border-radius: 8px; background: var(--amber-bg); color: var(--amber); font-weight: 700; font-size: 12px; cursor: pointer; }
+.footer-line-chip:hover, .footer-line-chip:focus-visible { background: var(--amber); color: #fff; }
+@media (max-width: 760px) { .comparison-row.has-source { grid-template-columns: 1fr; } .requirement-heading { flex-wrap: wrap; } }
+.requirement { scroll-margin-top: 120px; }

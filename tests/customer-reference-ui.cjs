@@ -19,10 +19,12 @@ const lines=[line('l1','Executive chair',{attachment_id:'a1',file:'request.xlsx'
 const rfq={id:'r1',number:'RFQ-1',subject:'Test',status:'needs_review',customer:'Buyer',contact:'Buyer',customer_email:'test@example.test',owner:'Owner',received_at:new Date().toISOString(),body:'Hello',lines,quote:null,attachments:[{id:'a1',name:'request.xlsx',sha256:crypto.createHash('sha256').update(workbook).digest('hex')},{id:'a2',name:'request.docx'},{id:'a3',name:'old.xls'}],comments:[],history:[],jobs:[],job_events:[]};
 const bootstrap={user,workspace:{id:'w1',name:'Workspace',onboarded:true},version:1,settings:{automation:true},products:[product],rfqs:[],customers:[],team:[user],jobs:[],employees:[],employee_runs:[],mailboxes:[],integrations:{},requirements:[]};
 const root=path.resolve(__dirname,'../dist'),server=http.createServer((req,res)=>{const file=path.join(root,req.url.startsWith('/assets/')?req.url:'index.html');res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.js')?'application/javascript':'text/html');try{res.end(fs.readFileSync(file))}catch{res.statusCode=404;res.end()}});
+// Items on the RFQ page are closed until clicked: open them all before checking their details.
+async function openItems(page){await page.locator('.requirement').first().waitFor();const all=page.getByRole('button',{name:'Expand all'});if(await all.count())await all.click();else{const one=page.locator('.requirement-chevron[aria-expanded="false"]').first();if(await one.count())await one.click()}await page.locator('.requirement-body').first().waitFor()}
 (async()=>{server.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
  const page=await browser.newPage(),requests=[];let failWorkbook=false,holdWorkbook=false,releaseWorkbook;await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test'})));
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});requests.push(p);if(p.endsWith('/attachments/a1')){if(holdWorkbook){await new Promise(resolve=>{releaseWorkbook=resolve});return route.fulfill({status:503,headers,json:{message:'Attachment temporarily unavailable'}})}return failWorkbook?route.fulfill({status:503,headers,json:{message:'Attachment temporarily unavailable'}}):route.fulfill({headers,contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:workbook})}if(p.endsWith('/attachments/a2'))return route.fulfill({headers,contentType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',body:docx});if(p.endsWith('/attachments/a3'))return route.fulfill({headers,contentType:'application/vnd.ms-excel',body:'legacy xls bytes'});return route.fulfill({headers,json:{data:p.endsWith('/rfqs/r1')?rfq:p.endsWith('/changes')?{version:1,changed:false}:bootstrap}})});
- await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);
+ await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);await openItems(page);
  const ref=label=>page.locator('.requirement').filter({has:page.getByRole('heading',{name:label,exact:true})}).locator('.customer-reference');
  const chair=ref('Executive chair');await chair.getByAltText("Customer's product reference").waitFor();await chair.getByText(/row 5/).waitFor();assert.ok(await chair.getByAltText("Customer's product reference").evaluate(img=>img.naturalWidth>0));
  await page.locator('.requirement').filter({has:page.getByRole('heading',{name:'Executive chair',exact:true})}).getByRole('button',{name:/request.xlsx, row 5/}).waitFor();
@@ -33,7 +35,7 @@ const root=path.resolve(__dirname,'../dist'),server=http.createServer((req,res)=
  await ref('Legacy product').getByText('Image preview is not available for this file type.').waitFor();await ref('Legacy product').getByText('Legacy product, quantity 1').waitFor();
  if(process.env.SCREENSHOT){await ref('Executive chair').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.SCREENSHOT});}
  assert.equal(requests.filter(p=>p.endsWith('/attachments/a1')).length,1,'the workbook is fetched once for all lines');
- failWorkbook=true;await page.reload();
+ failWorkbook=true;await page.reload();await openItems(page);
  const retryChair=ref('Executive chair');await retryChair.getByRole('button',{name:'Retry preview'}).waitFor();
  const picker=retryChair.locator('input[type="file"]');
  await picker.setInputFiles({name:'wrong.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('wrong')});
@@ -43,7 +45,7 @@ const root=path.resolve(__dirname,'../dist'),server=http.createServer((req,res)=
  await retryChair.getByText('Original file verified on this device.').waitFor();
  await ref('Writing desk').getByText('No image was confidently linked to this item.').waitFor();
  await ref('Two chairs').getByRole('button',{name:'Select document image 1'}).waitFor();
- holdWorkbook=true;failWorkbook=false;await page.reload();
+ holdWorkbook=true;failWorkbook=false;await page.reload();await openItems(page);
  for(let i=0;i<100&&!releaseWorkbook;i++)await new Promise(r=>setTimeout(r,50));assert.ok(releaseWorkbook,'workbook request should be pending');
  const waitingChair=ref('Executive chair');await waitingChair.locator('input[type=file]').setInputFiles({name:'request.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:workbook});
  await waitingChair.getByAltText("Customer's product reference").waitFor();await waitingChair.getByText('Original file verified on this device.').waitFor();

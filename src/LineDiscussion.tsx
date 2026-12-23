@@ -9,6 +9,8 @@ const labels:Record<string,string>={queued:'Waiting for employee',answered:'Answ
 export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
   const {data,refresh,toast,setModal}=useApp();
   const [body,setBody]=useState(''),[kind,setKind]=useState('auto'),[working,setWorking]=useState(false),[expanded,setExpanded]=useState(false),[error,setError]=useState('');
+  // Closed until clicked, so a long list of items stays short; open when a message still waits on someone.
+  const [open,setOpen]=useState(()=>(line.discussion||[]).some((m:any)=>['queued','needs_review','needs_input'].includes(m.status)));
   const retry=useRef<{body:string;kind:string;online:boolean;id:string}|null>(null),inputId=useId();
   const messages:any[]=line.discussion||[],visible=expanded?messages:messages.slice(-2),editable=canEdit(data.user.role);
   const searchTerms=[line.description,...Object.entries(line.specs||{}).filter(([k,v])=>v&&!/quantity/i.test(k)).map(([,v])=>String(v))].join(' ').slice(0,400);
@@ -26,8 +28,9 @@ export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
   async function resolve(message:any){setWorking(true);setError('');try{
     await api('/rfqs/'+rfqId+'/lines/'+line.id+'/discussion/'+message.id+'/resolve',{});await refresh();toast('Marked as addressed. The discussion stays with this item.');
   }catch(error:any){setError(error.message)}finally{setWorking(false)}}
-  return <section className="line-discussion" aria-label={'Team and AI discussion for '+line.description}>
-    <div className="line-discussion-heading"><span className="line-discussion-icon"><MessageSquare size={17}/></span><div><h4>Questions, instructions & concerns</h4><p>Your team and AI employees, on this item.</p></div>{messages.length>0&&<span className="count-bubble">{messages.length}</span>}</div>
+  return <section className={'line-discussion '+(open?'open':'closed')} aria-label={'Team and AI discussion for '+line.description}>
+    <button type="button" className="line-discussion-heading" aria-expanded={open} onClick={()=>setOpen(!open)}><span className="line-discussion-icon"><MessageSquare size={17}/></span><div><h4>Questions, instructions & concerns</h4><p>{open?'Your team and AI employees, on this item.':messages.length?`${messages.length} message${messages.length===1?'':'s'} · click to read or ask your AI team`:'Click to ask your AI team about this item, or search online'}</p></div>{messages.length>0&&<span className="count-bubble">{messages.length}</span>}{open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+    {open&&<>
     {messages.length>2&&<button className="text-button line-discussion-expand" onClick={()=>setExpanded(!expanded)}>{expanded?<ChevronUp size={14}/>:<ChevronDown size={14}/>} {expanded?'Show recent messages':`View all ${messages.length} messages`}</button>}
     {visible.length>0&&<div className="line-discussion-messages">{visible.map(message=><article key={message.id} className="line-discussion-message">
       <div className="line-human-message"><Avatar name={message.author} size="small"/><div><div className="line-message-meta"><strong>{message.author}</strong><span>{message.kind}</span><time>{ago(message.created_at)}</time></div><p dir="auto">{message.body}</p></div></div>
@@ -46,5 +49,6 @@ export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
       <small className="line-discussion-help"><Sparkles size={12}/>{kind==='instruction'||kind==='auto'?'Ask a question or say “Set quantity to 24” or “Change colour to White”. Updated items return to review.':kind==='concern'?'Flag a mismatch or issue. Your concern is saved against this item for review.':'Ask about this item’s match, price, availability or specifications.'}</small>
     </form>:<p className="line-discussion-help">Your access level allows you to view the discussion. A sales team member can add an instruction.</p>}
     {error&&<div className="notice notice-red" role="alert">{error}</div>}
+    </>}
   </section>;
 }
