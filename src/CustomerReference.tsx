@@ -7,11 +7,15 @@ type ReferenceFile={url:string;blob:Blob;local?:boolean};
 type PageImages={crops:ReferenceCrop[];width:number;height:number};
 export type ReferenceCache={files:Map<string,Promise<ReferenceFile>>;pages:Map<string,Promise<PageImages>>;office:Map<string,Promise<OfficeReferenceIndex>>};
 
+/** The picture ShivAi cut from the customer's document for this item (saved when the RFQ was matched). */
+export type CutPicture={url:string;page?:number;n?:number};
+
 /** Always show the customer text; only link a document image when its source is known. */
-export default function CustomerReference({attachmentId,fileName,fileHash,page,row,sheet,excerpt,description,emailBody,cache,onResolvedRow}:{attachmentId?:string;fileName?:string;fileHash?:string;page?:number;row?:number;sheet?:string;excerpt?:string;description?:string;emailBody?:string;cache:ReferenceCache;onResolvedRow?:(row:number)=>void}){
+export default function CustomerReference({attachmentId,fileName,fileHash,page,row,sheet,excerpt,description,emailBody,cache,onResolvedRow,picture}:{attachmentId?:string;fileName?:string;fileHash?:string;page?:number;row?:number;sheet?:string;excerpt?:string;description?:string;emailBody?:string;cache:ReferenceCache;onResolvedRow?:(row:number)=>void;picture?:CutPicture}){
   const [file,setFile]=useState<ReferenceFile|null>(null),[failed,setFailed]=useState(false),[failureDetail,setFailureDetail]=useState(''),[attempt,setAttempt]=useState(0);
   const [pdf,setPdf]=useState<PageImages|null>(null),[office,setOffice]=useState<OfficeReferenceIndex|null>(null),[selected,setSelected]=useState<string|null>(null),[choose,setChoose]=useState(false),[loading,setLoading]=useState(false),[verified,setVerified]=useState(false),[actualRow,setActualRow]=useState<number|undefined>();
-  const [imageFailed,setImageFailed]=useState(false);
+  const [imageFailed,setImageFailed]=useState(false),[picked,setPicked]=useState(false);
+  useEffect(()=>setPicked(false),[attachmentId,picture?.url]);
   const pageNumber=Number.isInteger(page)&&Number(page)>0?Number(page):1;
   const fromEmail=!attachmentId&&description&&description.trim().length>2?(emailBody||'').split(/\r?\n/).find(text=>text.toLowerCase().includes(description.trim().toLowerCase())):undefined;
   const customerText=(excerpt||fromEmail||description||'').trim();
@@ -33,7 +37,7 @@ export default function CustomerReference({attachmentId,fileName,fileHash,page,r
     if(isPdf){
       setLoading(true);const key=`${attachmentId}:${pageNumber}`;let request=cache.pages.get(key);
       if(!request){request=file.blob.arrayBuffer().then(bytes=>extractPdfReference(bytes,pageNumber));cache.pages.set(key,request);request.catch(()=>cache.pages.delete(key))}
-      request.then(value=>{if(!active)return;setPdf(value);const index=suggestedCrop(value.crops.map(c=>c.box),excerpt||'',value.width,value.height);setSelected(index===null?null:value.crops[index].url);setChoose(index===null&&value.crops.length>1)}).catch(()=>{if(active)setFailed(true)}).finally(()=>{if(active)setLoading(false)});
+      request.then(value=>{if(!active)return;setPdf(value);const index=suggestedCrop(value.crops.map(c=>c.box),excerpt||'',value.width,value.height);setSelected(index===null?null:value.crops[index].url);setChoose(!picture&&index===null&&value.crops.length>1)}).catch(()=>{if(active)setFailed(true)}).finally(()=>{if(active)setLoading(false)});
     }else if(kind){
       setLoading(true);const key=`${attachmentId}:${kind}`;let request=cache.office.get(key);
       if(!request){request=file.blob.arrayBuffer().then(bytes=>extractOfficeReference(bytes,kind));cache.office.set(key,request);request.catch(()=>cache.office.delete(key))}
@@ -45,7 +49,10 @@ export default function CustomerReference({attachmentId,fileName,fileHash,page,r
   const directImage=mime.startsWith('image/')||/\.(png|jpe?g|gif|webp)$/i.test(name);
   const possibleOffice=office?selectOfficeReference(office,{sheet,row,excerpt,description}).related:[];
   const officeChoices=possibleOffice.length?possibleOffice:office?.images||[];
-  const photo=directImage?file?.url:selected;
+  // ShivAi's own cut of the item's picture comes first; a picture the person chose replaces it.
+  const fromShivai=Boolean(picture?.url&&!directImage&&!picked);
+  const photo=directImage?file?.url:fromShivai?picture!.url:selected;
+  const cutCaption=[picture?.n?`Picture ${picture.n}`:'Picture',picture?.page?`on page ${picture.page}`:'',`of ${fileName||'the document'}, matched to this item by ShivAi. Please verify.`].filter(Boolean).join(' ');
   useEffect(()=>setImageFailed(false),[photo]);
   const displayPhoto=photo&&!imageFailed;
   async function useLocalFile(candidate:File|undefined){
@@ -64,13 +71,13 @@ export default function CustomerReference({attachmentId,fileName,fileHash,page,r
   }
   return <div className="customer-reference">
     <div className="customer-reference-title"><strong>Customer sent</strong>{file&&<a href={file.url+(mime==='application/pdf'?`#page=${pageNumber}`:'')} target="_blank" rel="noreferrer">Open original</a>}</div>
-    {displayPhoto&&<><img src={photo} alt="Customer's product reference" onError={()=>setImageFailed(true)}/><small>{directImage?'Customer image':pdf?`Image from PDF page ${pageNumber}. Please verify.`:`Image from ${sheet||'the document'}${actualRow?`, row ${actualRow}`:''}. ${verified?'Please verify.':'Selected for review.'}`}</small></>}
-    {!displayPhoto&&loading&&<small>Checking the customer document for a linked picture...</small>}
+    {displayPhoto&&<><img src={photo} alt="Customer's product reference" onError={()=>setImageFailed(true)}/><small>{directImage?'Customer image':fromShivai?cutCaption:pdf?`Image from PDF page ${pageNumber}. Please verify.`:`Image from ${sheet||'the document'}${actualRow?`, row ${actualRow}`:''}. ${verified?'Please verify.':'Selected for review.'}`}</small></>}
+    {!displayPhoto&&loading&&!picture&&<small>Checking the customer document for a linked picture...</small>}
     {!displayPhoto&&!loading&&attachmentId&&<small>{imageFailed?'This image cannot be displayed in this browser.':failed?(failureDetail||'The document image could not be checked.'):office?'No image was confidently linked to this item.':pdf?'No image was identified on this PDF page.':file&&!directImage?'Image preview is not available for this file type.':'Opening source document... Large files can take a minute.'}</small>}
     {failed&&<button type="button" className="reference-select-button" onClick={()=>window.dispatchEvent(new CustomEvent('shivai:retry-customer-reference',{detail:attachmentId}))}>Retry preview</button>}
-    {attachmentId&&fileHash&&(!file||failed)&&<label className="reference-local-file">Use original file from device<input type="file" onChange={event=>{const candidate=event.currentTarget.files?.[0];event.currentTarget.value='';void useLocalFile(candidate)}}/><small>Preview only; the file stays on this device and is checked against the attachment.</small></label>}
+    {attachmentId&&fileHash&&(!file||failed)&&!displayPhoto&&<label className="reference-local-file">Use original file from device<input type="file" onChange={event=>{const candidate=event.currentTarget.files?.[0];event.currentTarget.value='';void useLocalFile(candidate)}}/><small>Preview only; the file stays on this device and is checked against the attachment.</small></label>}
     {file?.local&&<small>Original file verified on this device.</small>}
-    {pdf&&pdf.crops.length>1&&<><button type="button" className="reference-select-button" onClick={()=>setChoose(!choose)}>{choose?'Hide choices':'Choose a PDF image'}</button>{choose&&<div className="reference-choices">{pdf.crops.map((crop,i)=><button type="button" key={i} aria-label={`Select customer image ${i+1}`} aria-pressed={selected===crop.url} onClick={()=>{setSelected(crop.url);setChoose(false)}}><img src={crop.url} alt="" loading="lazy"/></button>)}</div>}</>}
+    {pdf&&pdf.crops.length>1&&<><button type="button" className="reference-select-button" onClick={()=>setChoose(!choose)}>{choose?'Hide choices':displayPhoto?'Choose a different picture':'Choose a PDF image'}</button>{choose&&<div className="reference-choices">{pdf.crops.map((crop,i)=><button type="button" key={i} aria-label={`Select customer image ${i+1}`} aria-pressed={!fromShivai&&selected===crop.url} onClick={()=>{setSelected(crop.url);setPicked(true);setChoose(false)}}><img src={crop.url} alt="" loading="lazy"/></button>)}</div>}</>}
     {office&&office.images.length>0&&<><button type="button" className="reference-select-button" onClick={()=>setChoose(!choose)}>{choose?'Hide pictures':possibleOffice.length?'Choose a picture from this row':'Browse pictures in document'}</button>{choose&&<div className="reference-choices">{officeChoices.slice(0,60).map((image,i)=><button type="button" key={image.url} aria-label={`Select document image ${i+1}`} aria-pressed={selected===image.url} onClick={()=>{setSelected(image.url);setVerified(false);setChoose(false)}}><img src={image.url} alt="" loading="lazy"/></button>)}</div>}</>}
     {customerText&&<div className="customer-reference-text"><strong>{originalText?'Customer message':'Extracted requirement'}</strong><p dir="auto">{customerText}</p>{!originalText&&<small>Original item text was not recorded.</small>}</div>}
     {!customerText&&!displayPhoto&&!loading&&<div className="customer-reference-placeholder">Original item text is unavailable. Open the enquiry to review it.</div>}

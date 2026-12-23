@@ -38,7 +38,7 @@ async function openItems(page){await page.locator('.requirement').first().waitFo
  }
  // Every line shows a different picture, and it is the one its "Image N" names: compare with the chooser's N-th picture.
  assert.equal(new Set(Object.values(shown)).size,4,'four lines, four different pictures');
- const choices=await page.locator('#line-l1').getByRole('button',{name:'Choose a PDF image'});await choices.click();
+ const choices=await page.locator('#line-l1').getByRole('button',{name:/Choose a (PDF image|different picture)/});await choices.click();
  const thumbs=await page.locator('#line-l1 .reference-choices img').evaluateAll(list=>list.map(i=>i.src));assert.equal(thumbs.length,5,'five pictures on the page');
  assert.deepEqual([shown.l1,shown.l2,shown.l4,shown.l5],[thumbs[0],thumbs[1],thumbs[3],thumbs[4]],'Image 1, 2, 4 and 5 show pictures 1, 2, 4 and 5 of the page');
  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'pdf-image-n.png'),fullPage:false});
