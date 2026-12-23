@@ -114,11 +114,12 @@ const QuoteEditor=forwardRef<QuoteEditorHandle,{rfqId:string;quote:any;canPrice:
   return <>
     <datalist id={listId}>{products.map(p=><option key={p.id} value={productLabel(p)}>{currency(p.price)}</option>)}</datalist>
     <div className="table-scroll"><table className="data-table quote-table quote-editor"><thead><tr><th>DESCRIPTION</th><th>QTY</th><th className="align-right">UNIT PRICE</th><th className="align-right">DISC %</th><th className="align-right">AMOUNT</th></tr></thead>
-      <tbody>{lines.map((line:any,i:number)=>{const d=drafts[line.id]||{},now=live[i],product=byId.get(d.product_id||line.product_id);const overridden=line.price_override!==null&&line.price_override!==undefined;return <tr key={line.id} className={saving[line.id]?'saving':''}>
+      <tbody>{lines.map((line:any,i:number)=>{const d=drafts[line.id]||{},now=live[i],product=byId.get(d.product_id||line.product_id);const overridden=line.price_override!==null&&line.price_override!==undefined;const online=!(d.product_id||line.product_id)&&line.online;return <tr key={line.id} className={(saving[line.id]?'saving ':'')+(online?'sourced-online':'')}>
         <td>
-          <input className="quote-input quote-product" list={listId} aria-label={`Product for item ${i+1}`} value={d.product_text??productLabel(product)} placeholder="Choose a product"
+          <input className="quote-input quote-product" list={listId} aria-label={`Product for item ${i+1}`} value={d.product_text??(product||!online?productLabel(product):online.title)} placeholder="Choose a product"
             onChange={e=>{const match=byLabel.get(e.target.value);set(line.id,{product_text:e.target.value,...(match?{product_id:match.id}:{})})}}
             onBlur={()=>{if(manual)return;if(d.product_text!==undefined&&!byLabel.get(d.product_text)){set(line.id,{product_text:undefined,product_id:undefined});return}save(line)}} onKeyDown={onKey(line)}/>
+          {online&&<span className="online-tag" title="Found in an online shop. The customer does not see this label.">Sourced online</span>}
           <textarea className="quote-input quote-description" rows={Math.min(4,Math.max(1,Math.ceil(((d.description??line.description)||'').length/60)))} aria-label={`Description for item ${i+1}`} value={d.description??line.description} onChange={e=>set(line.id,{description:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/>
           {line.edited_by&&<span className="quote-edited" title={'Changed by people: '+(line.edited_fields||[]).join(', ')}><PenLine size={11}/>Edited by {line.edited_by}</span>}
         </td>
