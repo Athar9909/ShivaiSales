@@ -1,4 +1,4 @@
-// Requirement items as compact rows: closed until clicked, "Mark as not available", and the footer's item numbers.
+// Requirement items: open by default, foldable to compact rows, "Mark as not available", and the footer's item numbers.
 const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs');
@@ -30,8 +30,10 @@ const shot=async(page,name)=>{if(process.env.SHOTS)await page.screenshot({path:p
  await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);
  await page.locator('#line-l1').waitFor();
 
- // Every item starts as one compact row: what was asked, the quantity and where the product stands.
- assert.equal(await page.locator('.requirement-body').count(),0,'all items start closed');
+ // Every item starts open; "Collapse all" folds them to compact rows: what was asked, the quantity and where the product stands.
+ await page.waitForFunction(()=>document.querySelectorAll('.requirement-body').length===4);
+ await page.getByRole('button',{name:'Collapse all'}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.requirement-body').length===0);
  assert.match(await page.locator('#line-l1 .requirement-summary').innerText(),/No product yet/);
  assert.match(await page.locator('#line-l2 .requirement-summary').innerText(),/Mesh task chair/);
  const rowHeight=(await page.locator('#line-l1').boundingBox()).height;assert.ok(rowHeight<110,`a closed item is a short row (${rowHeight}px)`);
@@ -41,6 +43,7 @@ const shot=async(page,name)=>{if(process.env.SHOTS)await page.screenshot({path:p
  const footer=page.locator('.requirements-footer');
  assert.match(await footer.innerText(),/3 items need a product/);
  assert.deepEqual(await footer.locator('.footer-line-chip').allInnerTexts(),['01','03','04']);
+ assert.equal(await footer.getByRole('button',{name:'Confirm all 4 items'}).isDisabled(),true);assert.match(await footer.locator('.confirm-all-reason').innerText(),/items 01, 03 and 04/);
 
  // Clicking a number opens that item and brings it into view.
  await page.evaluate(()=>window.scrollTo(0,0));
@@ -75,5 +78,5 @@ const shot=async(page,name)=>{if(process.env.SHOTS)await page.screenshot({path:p
  // "Expand all" opens every item at once.
  await page.getByRole('button',{name:'Expand all'}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.requirement-body').length===4);
- console.log('PASS: items are compact rows that open on click, can be marked not available, and the footer numbers open the right item.');
+ console.log('PASS: items are open by default and fold to compact rows, can be marked not available, and the footer numbers open the right item.');
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});

@@ -35,7 +35,7 @@ async function openItems(page){await page.locator('.requirement').first().waitFo
  assert.equal(await first.getByRole('button',{name:'Change details'}).count(),1);assert.equal(await page.getByText('Edit line').count(),0,'old wording is gone');
  assert.equal(await first.getByRole('button',{name:'Confirm this item'}).isDisabled(),true,'cannot confirm a line with no product');
  // The footer says what is missing and offers the next step instead of a button that fails.
- const footer=page.locator('.requirements-footer');assert.match(await footer.innerText(),/2 items need a product/);assert.equal(await footer.getByRole('button',{name:/Confirm all/}).count(),0);
+ const footer=page.locator('.requirements-footer');assert.match(await footer.innerText(),/2 items need a product/);const confirmAll=footer.getByRole('button',{name:/Confirm all/});assert.equal(await confirmAll.isDisabled(),true,'Confirm all is shown but disabled');assert.match(await footer.locator('.confirm-all-reason').innerText(),/Choose a product for items 01 and 02, or mark them as not available/);
  if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'match-manually.png')});
  // A line with reasonable catalogue candidates shows them right there, one click to use; weak ones are left out.
  const closest=page.locator('#line-l3 .closest-products');await closest.waitFor();assert.equal(await closest.locator('.closest-product').count(),1,'only candidates scoring 50+ are shown');
@@ -47,7 +47,7 @@ async function openItems(page){await page.locator('.requirement').first().waitFo
  await matchBtn.click();const dialog=page.getByRole('dialog',{name:'Match a product to this item'});await dialog.waitFor();assert.match(await dialog.innerText(),/Step 1\. Pick the catalogue product/);
  await dialog.getByLabel('Catalogue match').selectOption('p1');await dialog.getByRole('button',{name:'Save changes'}).click();
  // Everything matched: one clear button to confirm all lines.
- await footer.getByRole('button',{name:'Confirm all 3 items'}).waitFor();assert.equal(await footer.getByText(/needs? a product/).count(),0);
+ await footer.locator('.footer-warning').waitFor({state:'detached'});assert.equal(await footer.getByRole('button',{name:'Confirm all 3 items'}).isDisabled(),false,'enabled once every item has a product');assert.equal(await footer.locator('.confirm-all-reason').count(),0);
  await footer.getByRole('button',{name:'Confirm all 3 items'}).click();const confirm=page.getByRole('dialog');assert.match(await confirm.innerText(),/checked all 3 items/);assert.match(await confirm.innerText(),/Nothing is approved or sent/);
  await confirm.getByRole('button',{name:'Yes, confirm all items'}).waitFor();
  console.log('PASS: Match manually is centred on a line with no product, button names are plain, and Confirm all lines explains what is missing.');

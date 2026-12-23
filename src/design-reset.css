@@ -1009,3 +1009,7 @@ button.line-discussion-heading > svg { flex: none; color: var(--muted); }
 .footer-line-chip:hover, .footer-line-chip:focus-visible { background: var(--amber); color: #fff; }
 @media (max-width: 760px) { .comparison-row.has-source { grid-template-columns: 1fr; } .requirement-heading { flex-wrap: wrap; } }
 .requirement { scroll-margin-top: 120px; }
+.confirm-all-reason { flex-basis: 100%; font-size: 12px; color: var(--amber); }
+.requirements-footer .btn-primary:disabled { box-shadow: none; }
+.requirements-head-actions { flex: none; flex-wrap: nowrap; }
+.requirements-footer > span:first-child { flex: none; white-space: nowrap; }
