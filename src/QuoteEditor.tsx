@@ -129,7 +129,7 @@ const QuoteEditor=forwardRef<QuoteEditorHandle,{rfqId:string;quote:any;canPrice:
           :<span title="Only managers can change unit prices">{currency(now.price)}</span>}</td>
         <td className="align-right"><input className="quote-input quote-number quote-discount" type="number" min="0" max="100" step="0.5" aria-label={`Discount for item ${i+1} in percent`} value={d.discount??String((line.discount||0)/100)} onChange={e=>set(line.id,{discount:e.target.value})} onBlur={()=>{if(!manual)save(line)}} onKeyDown={onKey(line)}/></td>
         <td className="align-right money">{saving[line.id]&&<Loader2 size={12} className="spin"/>} {currency(now.total)}</td>
-      </tr>})}</tbody></table></div>
+      </tr>})}{(quote.unavailable||[]).map((line:any)=><tr key={'na-'+line.id} className="unavailable-row"><td><strong>{line.description}</strong><span className="table-secondary">Not supplied</span></td><td>{line.quantity}</td><td className="align-right"><span className="not-available-tag">Not available</span></td><td className="align-right">–</td><td className="align-right">–</td></tr>)}</tbody></table></div>
     <QuoteTotals rows={[['Subtotal',subtotal] as [string,number],['Discount',-discount] as [string,number],...(whole>0?[[`Quotation discount${quote.totals.order_discount_type==='percent'?` (${quote.totals.order_discount_value/100}%)`:''}`,-whole] as [string,number]]:[]),['Delivery',delivery],['Installation',installation],[`VAT (${vatBps/100}%)`,vat]]} total={net+vat}/>
   </>;
 });
