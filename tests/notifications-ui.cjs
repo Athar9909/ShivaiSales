@@ -24,7 +24,7 @@ const server=http.createServer((req,res)=>{const name=req.url.startsWith('/asset
 
 // Bell, tab counters and success colours: finished AI work shows up in the bell, tabs count what waits.
 const rfq=(id,number,status,extra={})=>({id,number,customer:'Acme Furniture',customer_id:'c1',customer_email:'',contact:'',subject:'Chairs',status,owner:'',owner_id:'u1',received_at:ago,delivery_date:'',body:'',line_count:2,pending_lines:0,quote_totals:null,quote_status:'',quote_id:'',quote_version:0,...extra});
-bootstrap.rfqs=[rfq('r1','RFQ-2612-1001','awaiting_approval'),rfq('r2','RFQ-2612-1002','ready_to_send'),rfq('r3','RFQ-2612-1003','scheduled'),rfq('r4','RFQ-2612-1004','new')];
+bootstrap.rfqs=[rfq('r1','RFQ-2612-1001','awaiting_approval'),rfq('r2','RFQ-2612-1002','ready_to_send'),rfq('r3','RFQ-2612-1003','ready_to_send',{send_queue_status:'queued'}),rfq('r4','RFQ-2612-1004','new')];
 bootstrap.mailboxes=[{id:'m1',email:'sales@example.test',unread:3}];
 bootstrap.features={quotation_send_queue:true};
 bootstrap.jobs=[{id:'j1',rfq_id:'r1',status:'completed',completed_at:new Date(Date.now()-600e3).toISOString()},{id:'a1',rfq_id:'r4',status:'running'}];
@@ -40,7 +40,7 @@ const shots=process.env.SHOTS;
   await page.goto(`http://127.0.0.1:${server.address().port}/#/today`);
   const nav=page.getByRole('navigation',{name:'Quick navigation'});await nav.waitFor();
   const count=async name=>(await nav.getByRole('button',{name:new RegExp('^'+name)}).locator('.tab-count').allInnerTexts())[0]||'';
-  assert.equal(await count('Inbox'),'3','unread emails');assert.equal(await count('Quotations'),'1','ready to send');assert.equal(await count('Approvals'),'1');
+  assert.equal(await count('Inbox'),'3','unread emails');assert.equal(await count('Quotations'),'2','ready to send');assert.equal(await count('Approvals'),'1');
   assert.equal(await count('Send queue'),'1','scheduled');assert.equal(await count('AI employees'),'1','working now');
   // The bell counts what needs you plus finished work not seen yet.
   const bell=page.getByRole('button',{name:'Notifications'});assert.equal(await bell.locator('.notification-count').innerText(),'2');
