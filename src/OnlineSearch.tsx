@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ExternalLink,Globe,RefreshCw,Search,ShoppingBag,X} from 'lucide-react';
 import {api,currency,currencyCode} from './api';
+import {lineUpdate} from './lineUpdate';
 import {Button,useApp} from './components';
 
 type Result={title:string;url:string;seller:string;image_url:string|null;price:number|null;currency:string|null};
@@ -24,9 +25,9 @@ export function OnlineChoice({rfqId,line,editable}:{rfqId:string;line:any;editab
       <span className="online-text"><strong>{online.title}</strong><small>{online.seller||shop(online.url)}</small>
         <span className="online-price">{online.price===null?<em>Price needed before the quotation</em>:<>{currency(online.price)} per unit</>}{online.found_currency&&online.found_currency!==currencyCode()&&online.found_price!==null&&<small> · shop price {online.found_currency} {(online.found_price/100).toLocaleString('en-US')}</small>}</span>
       </span>
-      <span className="online-actions"><a className="btn btn-ghost" href={online.url} target="_blank" rel="noopener noreferrer">Shop page <ExternalLink size={13}/></a>{editable&&<Button variant="ghost" disabled={busy} onClick={()=>action('/rfqs/'+rfqId+'/lines/'+line.id+'/online',undefined,'DELETE','Online product removed from this item.')}><X size={14}/>Remove</Button>}</span>
+      <span className="online-actions"><a className="btn btn-ghost" href={online.url} target="_blank" rel="noopener noreferrer">Shop page <ExternalLink size={13}/></a>{editable&&<Button variant="ghost" disabled={busy} onClick={()=>lineUpdate(line.id,'Removing product…',()=>action('/rfqs/'+rfqId+'/lines/'+line.id+'/online',undefined,'DELETE','Online product removed from this item.'))}><X size={14}/>Remove</Button>}</span>
     </div>
-    {editable&&<form className="online-price-form" onSubmit={e=>{e.preventDefault();const minor=toMinor(price);if(minor!==null)action('/rfqs/'+rfqId+'/lines/'+line.id+'/online-choice',{price:minor},'POST','Price saved.').then(ok=>ok&&setPrice(''))}}>
+    {editable&&<form className="online-price-form" onSubmit={e=>{e.preventDefault();const minor=toMinor(price);if(minor!==null)lineUpdate(line.id,'Saving price…',()=>action('/rfqs/'+rfqId+'/lines/'+line.id+'/online-choice',{price:minor},'POST','Price saved.')).then(ok=>ok&&setPrice(''))}}>
       <label htmlFor={'online-price-'+line.id}>{online.price===null?'Your selling price per unit':'Change selling price per unit'} ({currencyCode()})</label>
       <input id={'online-price-'+line.id} inputMode="decimal" placeholder={online.price===null?'e.g. 750':(online.price/100).toString()} value={price} onChange={e=>setPrice(e.target.value)}/>
       <Button type="submit" variant={online.price===null?'primary':'secondary'} disabled={busy||toMinor(price)===null}>Save price</Button>
@@ -41,6 +42,7 @@ export default function OnlineSearch({rfqId,line,editable}:{rfqId:string;line:an
   const [prices,setPrices]=useState<Record<number,string>>({});
   const [starting,setStarting]=useState(false);
   const [error,setError]=useState('');
+  const [adding,setAdding]=useState<number|null>(null);
   const timer=useRef<number|null>(null), since=useRef(0);
   const base='/rfqs/'+rfqId+'/lines/'+line.id;
 
@@ -64,10 +66,12 @@ export default function OnlineSearch({rfqId,line,editable}:{rfqId:string;line:an
     catch(e:any){setError(e.message)}
     finally{setStarting(false)}
   }
-  function choose(index:number,r:Result){
+  async function choose(index:number,r:Result){
     const needsPrice=r.price===null||(!!r.currency&&r.currency!==currencyCode());
     const typed=toMinor(prices[index]||'');
-    action(base+'/online-choice',typed!==null?{index,price:typed}:{index},'POST',needsPrice&&typed===null?'Product added. Enter your selling price before the quotation.':'Product added to this item as sourced online.');
+    setAdding(index);
+    try{await lineUpdate(line.id,'Adding product…',()=>action(base+'/online-choice',typed!==null?{index,price:typed}:{index},'POST',needsPrice&&typed===null?'Product added. Enter your selling price before the quotation.':'Product added to this item as sourced online.'))}
+    finally{setAdding(null)}
   }
 
   const searching=search.status==='searching'||starting;
@@ -80,14 +84,15 @@ export default function OnlineSearch({rfqId,line,editable}:{rfqId:string;line:an
     {searching&&<div className="online-searching" role="status"><span className="online-spinner"/>Searching online shops and checking each page… this takes about 20 seconds.</div>}
     {error&&<div className="online-error" role="alert">{error}</div>}
     {search.status==='failed'&&!searching&&<div className="online-error" role="alert">{search.error||'The online search did not finish. Try again.'}</div>}
-    {search.status==='done'&&!searching&&(search.results.length?<div className="online-results">
+    {adding!==null&&<div className="online-searching adding-product" role="status"><span className="online-spinner"/>Adding product… ShivAi is putting it on this item and updating the price. This takes a few seconds.</div>}
+    {search.status==='done'&&!searching&&(search.results.length?<div className="online-results" aria-busy={adding!==null}>
       {search.results.map((r,i)=>{const needsPrice=r.price===null||(!!r.currency&&r.currency!==currencyCode());return <div className="online-result" key={r.url}>
         <span className="online-photo">{r.image_url?<img src={r.image_url} alt={r.title} loading="lazy" referrerPolicy="no-referrer" onError={e=>{(e.currentTarget as HTMLImageElement).style.display='none'}}/>:<ShoppingBag size={22}/>}</span>
         <span className="online-text"><strong>{r.title}</strong><small>{r.seller||shop(r.url)}</small><span className="online-price">{foundPrice(r)}</span></span>
         <span className="online-actions">
           <a className="btn btn-ghost" href={r.url} target="_blank" rel="noopener noreferrer">Shop page <ExternalLink size={13}/></a>
           {editable&&needsPrice&&<input aria-label={'Your selling price per unit for '+r.title+' ('+currencyCode()+')'} className="online-price-input" inputMode="decimal" placeholder={'Price '+currencyCode()} value={prices[i]||''} onChange={e=>setPrices(p=>({...p,[i]:e.target.value}))}/>}
-          {editable&&<Button variant="primary" disabled={busy} onClick={()=>choose(i,r)}>Use this product</Button>}
+          {editable&&<Button variant="primary" busy={adding===i} disabled={busy||adding!==null} onClick={()=>choose(i,r)}>{adding===i?'Adding product…':'Use this product'}</Button>}
         </span>
       </div>})}
     </div>:<div className="online-empty">No product pages were found for this item. Change its description and search again, or mark it as not available.</div>)}

@@ -25,7 +25,7 @@ async function openItems(page){await page.locator('.requirement').first().waitFo
  const page=await browser.newPage({viewport:{width:1440,height:1100}});
  await page.addInitScript(()=>localStorage.setItem('shivai-sales-platform-session',JSON.stringify({accessToken:'test',refreshToken:'test'})));
  await page.route('**/api/v1/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,PATCH,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-  if(p.match(/\/lines\/l[13]$/)&&req.method()==='PUT'){const body=JSON.parse(req.postData()),id=p.endsWith('l1')?'l1':'l3';puts.push({id,body});lines=lines.map(l=>l.id===id?{...l,...body,product_name:'Meeting table',sku:'TABLE',price:5000}:l);return route.fulfill({headers,json:{data:{ok:true}}})}
+  if(p.match(/\/lines\/l[13]$/)&&req.method()==='PUT'){const body=JSON.parse(req.postData()),id=p.endsWith('l1')?'l1':'l3';puts.push({id,body});lines=lines.map(l=>l.id===id?{...l,...body,product_name:'Meeting table',sku:'TABLE',price:5000}:l);await new Promise(r=>setTimeout(r,1500));return route.fulfill({headers,json:{data:{ok:true}}})}
   return route.fulfill({headers,json:{data:p.endsWith('/rfqs/r1')?rfq():p.endsWith('/changes')?{version:1,changed:false}:p.includes('/discussion')?[]:bootstrap}})});
  await page.goto(`http://127.0.0.1:${server.address().port}/#/rfqs/r1`);await openItems(page);
  const first=page.locator('#line-l1');await first.waitFor();
@@ -40,12 +40,18 @@ async function openItems(page){await page.locator('.requirement').first().waitFo
  // A line with reasonable catalogue candidates shows them right there, one click to use; weak ones are left out.
  const closest=page.locator('#line-l3 .closest-products');await closest.waitFor();assert.equal(await closest.locator('.closest-product').count(),1,'only candidates scoring 50+ are shown');
  assert.match(await closest.innerText(),/Meeting table/);assert.match(await closest.innerText(),/Requested round/);assert.equal(await page.locator('#line-l1 .closest-products').count(),0,'no suggestions when there is nothing close');
- await closest.getByRole('button',{name:'Use this product'}).click();await page.locator('#line-l3 .closest-products').waitFor({state:'detached'});
+ await closest.getByRole('button',{name:'Use this product'}).click();
+ // While the product is being added the item says so, with a spinner, and nothing else can be clicked on it.
+ const updating=page.locator('#line-l3 .line-updating');await updating.waitFor({timeout:1000});assert.match(await updating.innerText(),/Adding product…/);assert.equal(await updating.locator('.spin').count(),1);
+ await page.locator('#line-l3 .closest-products').waitFor({state:'detached'});await updating.waitFor({state:'detached'});
  assert.deepEqual(puts.map(x=>[x.id,x.body.product_id,x.body.review]),[['l3','p1','pending']],'chosen but not yet confirmed');
  assert.match(await footer.innerText(),/1 item needs a product/);
  // Match manually opens the dialog on the product choice.
  await matchBtn.click();const dialog=page.getByRole('dialog',{name:'Match a product to this item'});await dialog.waitFor();assert.match(await dialog.innerText(),/Step 1\. Pick the catalogue product/);
- await dialog.getByLabel('Catalogue match').selectOption('p1');await dialog.getByRole('button',{name:'Save changes'}).click();
+ await dialog.getByLabel('Catalogue match').selectOption('p1');await dialog.getByRole('button',{name:'Add product'}).click();
+ const status=dialog.locator('.adding-product-status');await status.waitFor({timeout:1000});assert.match(await status.innerText(),/Adding product…/);assert.equal(await dialog.getByRole('button',{name:'Adding product…'}).isDisabled(),true);
+ assert.match(await page.locator('#line-l1 .line-updating').innerText(),/Adding product…/);if(process.env.SHOTS)await page.screenshot({path:require('node:path').join(process.env.SHOTS,'adding-product.png')});
+ await dialog.waitFor({state:'detached'});assert.equal(await page.locator('#line-l1 .line-updating').count(),0);
  // Everything matched: one clear button to confirm all lines.
  await footer.locator('.footer-warning').waitFor({state:'detached'});assert.equal(await footer.getByRole('button',{name:'Confirm all 3 items'}).isDisabled(),false,'enabled once every item has a product');assert.equal(await footer.locator('.confirm-all-reason').count(),0);
  await footer.getByRole('button',{name:'Confirm all 3 items'}).click();const confirm=page.getByRole('dialog');assert.match(await confirm.innerText(),/checked all 3 items/);assert.match(await confirm.innerText(),/Nothing is approved or sent/);

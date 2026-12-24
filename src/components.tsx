@@ -1,4 +1,5 @@
 import {createPortal} from 'react-dom';
+import {isChunkError,reloadForNewVersion} from './chunkReload';
 import React, {createContext, useContext, useEffect, useRef} from 'react';
 import {Check, ChevronDown, Inbox, Loader2, Plus, Search, Sparkles, X} from 'lucide-react';
 import {Bootstrap, statusLabel, initials} from './api';
@@ -9,10 +10,11 @@ export type Dialog = {kind:string;data?:any}|null;
 export class ErrorBoundary extends React.Component<{children:React.ReactNode;full?:boolean},{error:Error|null}> {
   state = {error: null as Error|null};
   static getDerivedStateFromError(error: Error) { return {error}; }
-  componentDidCatch(error: Error) { console.error('Page error', error); }
+  componentDidCatch(error: Error) { console.error('Page error', error); if (isChunkError(error)) reloadForNewVersion(); }
   render() {
     if (!this.state.error) return this.props.children;
-    const body = <div className="startup-error" role="alert"><h1>Something went wrong on this page.</h1><p>{this.state.error.message || 'An unexpected error occurred.'}</p><Button variant="primary" onClick={() => location.reload()}>Reload</Button></div>;
+    const updated = isChunkError(this.state.error);
+    const body = <div className="startup-error" role="alert"><h1>{updated ? 'ShivAi has a new version.' : 'Something went wrong on this page.'}</h1><p>{updated ? 'Reload to open this page in the new version. Nothing you saved is lost.' : this.state.error.message || 'An unexpected error occurred.'}</p><Button variant="primary" onClick={() => location.reload()}>Reload</Button></div>;
     return this.props.full ? <div className="boot"><Logo/>{body}</div> : body;
   }
 }
