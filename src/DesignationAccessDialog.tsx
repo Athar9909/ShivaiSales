@@ -1,11 +1,12 @@
 import React,{useEffect,useState} from 'react';
 import {api} from './api';
-import {Button,Modal} from './components';
+import {Button,Modal,useApp} from './components';
 
 type Policy={configured:boolean;modules:string[];quote_submit:boolean;quote_approve:boolean};
-const MODULES:[string,string][]=[['inbox','Inbox'],['rfqs','RFQs'],['quotations','Quotations'],['approvals','Approvals'],['send_queue','Send queue'],['catalogue','Catalogue'],['stock','Stock & holds'],['customers','Customers'],['agents','AI employees'],['integrations','Integrations'],['analytics','Analytics'],['activity','Activity'],['settings','Settings']];
+const ALL_MODULES:[string,string][]=[['outreach','Outreach CRM'],['inbox','Inbox'],['rfqs','RFQs'],['quotations','Quotations'],['approvals','Approvals'],['send_queue','Send queue'],['catalogue','Catalogue'],['stock','Stock & holds'],['customers','Customers'],['agents','AI employees'],['integrations','Integrations'],['analytics','Analytics'],['activity','Activity'],['settings','Settings']];
 
 export default function DesignationAccessDialog({id,name,onClose}:{id:string;name:string;onClose:()=>void}){
+ const {data}=useApp(),MODULES=ALL_MODULES.filter(([key])=>key!=='outreach'||data.features?.outreach);
  const [policy,setPolicy]=useState<Policy|null>(null),[saving,setSaving]=useState(false),[error,setError]=useState('');
  useEffect(()=>{let active=true;api<Policy>('/designation-access/'+encodeURIComponent(id)).then(p=>{if(active)setPolicy(p)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[id]);
  async function save(){if(!policy)return;setSaving(true);setError('');try{await api('/designation-access/'+encodeURIComponent(id),{modules:policy.modules,quote_submit:policy.quote_submit,quote_approve:policy.quote_approve},'PUT');onClose()}catch(e:any){setError(e.message)}finally{setSaving(false)}}
