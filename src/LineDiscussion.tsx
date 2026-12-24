@@ -1,6 +1,6 @@
 import React,{useId,useRef,useState} from 'react';
 import {AgentFace,faceFor} from './AgentFace';
-import {Bot,CheckCheck,ChevronDown,ChevronUp,ExternalLink,MessageSquare,Search,Send,Sparkles} from 'lucide-react';
+import {Bot,CheckCheck,ChevronDown,ChevronUp,MessageSquare,Send,Sparkles} from 'lucide-react';
 import {api,ago} from './api';
 import {Avatar,Badge,Button,canEdit,Select,useApp} from './components';
 
@@ -13,7 +13,6 @@ export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
   const [open,setOpen]=useState(()=>(line.discussion||[]).some((m:any)=>['queued','needs_review','needs_input'].includes(m.status)));
   const retry=useRef<{body:string;kind:string;online:boolean;id:string}|null>(null),inputId=useId();
   const messages:any[]=line.discussion||[],visible=expanded?messages:messages.slice(-2),editable=canEdit(data.user.role);
-  const searchTerms=[line.description,...Object.entries(line.specs||{}).filter(([k,v])=>v&&!/quantity/i.test(k)).map(([,v])=>String(v))].join(' ').slice(0,400);
   async function sendMessage(text:string,messageKind:string,online=false){
     if(working||!text.trim())return;
     setWorking(true);setError('');
@@ -29,7 +28,7 @@ export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
     await api('/rfqs/'+rfqId+'/lines/'+line.id+'/discussion/'+message.id+'/resolve',{});await refresh();toast('Marked as addressed. The discussion stays with this item.');
   }catch(error:any){setError(error.message)}finally{setWorking(false)}}
   return <section className={'line-discussion '+(open?'open':'closed')} aria-label={'Team and AI discussion for '+line.description}>
-    <button type="button" className="line-discussion-heading" aria-expanded={open} onClick={()=>setOpen(!open)}><span className="line-discussion-icon"><MessageSquare size={17}/></span><div><h4>Questions, instructions & concerns</h4><p>{open?'Your team and AI employees, on this item.':messages.length?`${messages.length} message${messages.length===1?'':'s'} · click to read or ask your AI team`:'Click to ask your AI team about this item, or search online'}</p></div>{messages.length>0&&<span className="count-bubble">{messages.length}</span>}{open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
+    <button type="button" className="line-discussion-heading" aria-expanded={open} onClick={()=>setOpen(!open)}><span className="line-discussion-icon"><MessageSquare size={17}/></span><div><h4>Questions, instructions & concerns</h4><p>{open?'Your team and AI employees, on this item.':messages.length?`${messages.length} message${messages.length===1?'':'s'} · click to read or ask your AI team`:'Click to ask your AI team about this item'}</p></div>{messages.length>0&&<span className="count-bubble">{messages.length}</span>}{open?<ChevronUp size={16}/>:<ChevronDown size={16}/>}</button>
     {open&&<>
     {messages.length>2&&<button className="text-button line-discussion-expand" onClick={()=>setExpanded(!expanded)}>{expanded?<ChevronUp size={14}/>:<ChevronDown size={14}/>} {expanded?'Show recent messages':`View all ${messages.length} messages`}</button>}
     {visible.length>0&&<div className="line-discussion-messages">{visible.map(message=><article key={message.id} className="line-discussion-message">
@@ -41,7 +40,7 @@ export default function LineDiscussion({rfqId,line}:{rfqId:string;line:any}){
         {editable&&['needs_review','needs_input'].includes(message.status)&&<Button variant="ghost" busy={working} onClick={()=>resolve(message)}><CheckCheck size={13}/>Mark addressed</Button>}
       </div></div>
     </article>)}</div>}
-    {searchTerms.trim()&&<div className="line-online-search"><span className="line-online-search-icon"><Search size={17}/></span><div><strong>Need a better match?</strong><small>Search Google using this item's description and specifications. Check supplier details before using a result.</small></div><a className="btn btn-secondary" href={'https://www.google.com/search?q='+encodeURIComponent(searchTerms)} target="_blank" rel="noopener noreferrer">Search online <ExternalLink size={14}/></a></div>}
+    
     {editable?<form onSubmit={send} className="line-discussion-composer">
       <label htmlFor={inputId}>Message your AI team about this item</label>
       <textarea id={inputId} dir="auto" rows={3} maxLength={4000} placeholder="Ask a question, give instructions, or raise a concern…" value={body} onChange={event=>setBody(event.target.value)} disabled={working}/>
