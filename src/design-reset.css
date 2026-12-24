@@ -1149,3 +1149,27 @@ tr.sourced-online .online-tag { margin: 4px 0; }
 .inbox-undo > span { flex: 1; }
 .inbox-undo > button { font-weight: 700; color: #9ec5ff; text-decoration: underline; }
 .btn.inbox-delete { color: #b42318; margin-left: auto; }
+
+/* Customer sent: a spinner while the picture loads; "no picture" only after every try. */
+.reference-photo { position: relative; min-height: 190px; display: grid; place-items: center; background: #edf2f8; border-radius: 10px; overflow: hidden; }
+.reference-photo img { transition: opacity 220ms ease; }
+.reference-photo:not(.ready) img { position: absolute; inset: 0; opacity: 0; }
+.reference-spinner { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.reference-spinner svg { color: #335da4; }
+
+/* Collapsed sidebar: counters sit on the corner of the icon. */
+.desktop-sidebar .nav-item { position: relative; }
+@media (min-width: 1025px) {
+  .desktop-sidebar:not(:hover):not(:has(:focus-visible)) .nav-item > .nav-count { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: 9px; border: 2px solid var(--surface); box-sizing: content-box; }
+  .desktop-sidebar:not(:hover):not(:has(:focus-visible)) .nav-item > .nav-muted-count { display: none; }
+}
+
+/* Not enough stock for the ordered quantity: red, with a way to update it right there. */
+.text-button.stock-link { white-space: nowrap; }
+.text-button.stock-link.short { color: #b42318; font-weight: 700; background: #fef3f2; border-radius: 999px; padding: 3px 10px; }
+.stock-link .stock-need { font-weight: 500; }
+.stock-short-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: #fef3f2; border: 1px solid #fecdca; font-size: 12px; color: #b42318; }
+.stock-short-row > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.btn.btn-danger-soft { color: #fff; background: #d92d20; border-color: #d92d20; padding: 6px 12px; font-size: 12px; }
+.btn.btn-danger-soft:hover { background: #b42318; }
+.match-product .stock-shortages, .requirement-card .stock-shortages { margin-top: 10px; }
