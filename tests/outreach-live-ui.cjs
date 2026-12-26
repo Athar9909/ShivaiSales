@@ -13,7 +13,7 @@ const fresh=()=>({live:true,ai:'claude',providers:[{id:'claude',name:'Claude',co
  offer:{product:'',description:'',benefits:'',entry:'',industries:'',cities:'',titles:'',company_size:'',sender_name:'',sender_title:'',tone:'Friendly and direct'},
  rules:{mode:'approval',paused:false,daily_limit:25,start:'09:00',end:'17:00',weekdays_only:true,timezone:'Asia/Dubai',calls_after_reply_only:true,opt_out_line:'Reply stop and I will not write again.',postal_address:'',mailbox_id:''},
  automation:{on:false,daily_target:50,min_score:45,done:{find:0,filter:0,check:0,write:0,follow:0,skipped:0,sent:0}},research:{jobs:[],searches:[],dry:0,problem:'',started:false},
- companies:[],contacts:[],campaigns:[],outbox:[],conversations:[],calls:[],leads:[],signals:['HIRING'],do_not_contact:[],integrations:[],activity:[]});
+ companies:[],contacts:[],campaigns:[],outbox:[],conversations:[],calls:[],leads:[],signals:['HIRING'],do_not_contact:[],integrations:[],activity:[],brain:{messages:[],draft:null,draft_at:'',site:'',pages:0,files:[],busy:''}});
 const company=(id,name,extra={})=>({id,name,website:'https://'+name.toLowerCase()+'.test',industry:'Law firms',city:'Dubai',size:'40+ people',source:'ShivAi',score:80,summary:name+' advises companies.',signals:[{code:'HIRING',label:'Hiring for a relevant role',value:'Office Manager',url:'https://'+name.toLowerCase()+'.test/careers'}],found_at:at,pipeline:'done',...extra});
 const contact=(id,company_id,name,stage='queued')=>({id,company_id,name,title:'Partner',email:id+'@example.test',email_status:'published',phone:'+971500000000',stage,general:false,source_url:'https://x.test/contact'});
 const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_id:'g1',conversation_id:null,step:1,subject:'subject '+id,body:'Hi there,\n\nA short note.',status,reason:'',at,...extra});
@@ -26,15 +26,17 @@ const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_
   // The few rules of the real API that these pages rely on.
   const HANDLE=[[/^PUT \/offer$/,(_,b)=>{s.offer=b}],[/^PUT \/rules$/,(_,b)=>{s.rules={...s.rules,...b}}],[/^PUT \/ai$/,(_,b)=>{Object.assign(s,b)}],[/^PUT \/signals$/,(_,b)=>{s.signals=b.signals}],[/^PUT \/automation$/,(_,b)=>{s.automation={...s.automation,...b}}],
    [/^POST \/team\/start$/,()=>{s.automation={...s.automation,on:true};s.research={...s.research,started:true}}],[/^POST \/team\/try-again$/,()=>{s.research={...s.research,problem:''}}],
+   [/^POST \/knowledge\/files$/,()=>{s.brain={...s.brain,files:[...s.brain.files,{id:'f'+s.brain.files.length,name:'price list.pdf'}]}}],[/^DELETE \/knowledge\/(\w+)$/,m=>{s.brain={...s.brain,files:s.brain.files.filter(x=>x.id!==m[1])}}],
+   [/^POST \/knowledge\/ask$/,(_,b)=>{s.brain={...s.brain,busy:'Reading desks.example',messages:[...s.brain.messages,{id:'m'+s.brain.messages.length,from:'user',text:b.text,at}]}}],
    [/^POST \/searches$/,(_,b)=>{s.research={...s.research,jobs:[{id:'j1',kind:'find',text:'Searching the web for '+b.searches[0].industry.toLowerCase()+' in '+b.searches[0].city,started:Date.now(),company_id:null}]}}],
    [/^POST \/outbox\/approve$/,(_,b)=>b.items.forEach(x=>set('outbox',x.id,{status:'approved'}))],[/^POST \/outbox\/(\w+)\/resolve$/,(m,b)=>set('outbox',m[1],{status:b.sent?'sent':'pending',reason:'',sent_at:at})],
    [/^POST \/conversations\/(\w+)\/read$/,m=>set('conversations',m[1],{unread:false})],[/^POST \/leads\/(\w+)\/hand-over$/,m=>set('leads',m[1],{stage:'handed_over',rfq_id:'r9',rfq_number:'RFQ-0009'})]];
-  await context.route('**/api/v1/sales/**',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname.split('/api/v1/sales')[1],headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+  await context.route('**/api/v1/sales/**',async route=>{const req=route.request(),url=new URL(req.url()),p=url.pathname.split('/api/v1/sales')[1],headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS'};if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
    const reply=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(status<400?{data}:data)}).catch(()=>{});
    if(p==='/outreach'||p.startsWith('/outreach/')){
     if(mode==='missing')return reply({message:'Not found'},404);if(mode==='down')return reply({message:'ShivAi is restarting.'},500);
     if(req.method()==='GET'){gets++;return reply(url.searchParams.get('since')===String(version)?{changed:false,version}:{changed:true,version,state:s})}
-    const name=req.method()+' '+p.slice(9),body=req.postDataJSON();calls.push([name,body]);
+    const name=req.method()+' '+p.slice(9),body=/multipart/.test(req.headers()['content-type']||'')?'file':req.postDataJSON();calls.push([name,body]);
     if(refuse)return reply({message:refuse},409);
     const found=HANDLE.find(([re])=>re.test(name));if(!found)return reply({message:'No stand-in for '+name},501);
     found[1](name.match(found[0]),body);version++;const answer={changed:true,version,state:structuredClone(s)};if(slow)await new Promise(r=>setTimeout(r,slow));return reply(answer)}
@@ -64,9 +66,18 @@ const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_
 
   // Starting the team saves the offer and the plan first. A refusal stays in the dialog.
   await go('/outreach');assert.match(await card('Dana').innerText(),/Choose the mailbox[\s\S]*Needs setup/);await team.getByRole('button',{name:'Start team'}).click();
-  await dialog.getByLabel('What you sell').fill('Office furniture');await dialog.getByLabel('What the first email offers').fill('a free layout');await dialog.getByLabel('Your niche').fill('Law firms');await dialog.getByLabel('Cities').fill('Dubai');
+  // The user gives a website and a file; ShivAi's answer fills the plan, and what they typed goes along.
+  const learned=(text,draft)=>push({brain:{...s.brain,busy:'',site:'desks.example',pages:12,draft,draft_at:text,messages:[...s.brain.messages,{id:'a'+text.length,from:'shivai',text,at}]}});
+  const box1=dialog.getByLabel('Message to ShivAi');await dialog.getByLabel('Cities').fill('Sharjah');assert.equal(await dialog.getByRole('button',{name:'Send'}).isDisabled(),true);await shot('64-setup-chat');
+  await box1.fill('We are Desks, desks.example');await box1.press('Enter');await dialog.getByText('Reading desks.example').waitFor();assert.deepEqual([calls.at(-1)[0],calls.at(-1)[1].text,calls.at(-1)[1].draft.cities],['POST /knowledge/ask','We are Desks, desks.example','Sharjah']);assert.equal(await dialog.getByRole('button',{name:'Start team'}).isDisabled(),true);await shot('65-setup-reading');
+  learned('I read your site. Which cities do you deliver to?',{product:'Office furniture',description:'Desks and chairs for offices.',benefits:'Delivery in 5 days',entry:'a free layout',industries:'Law firms, Clinics',cities:'',titles:'Office manager',company_size:''});
+  await dialog.getByText('Which cities do you deliver to?').waitFor();await page.waitForFunction(()=>document.querySelector('.or-plan input').value==='Office furniture');assert.equal(await dialog.getByLabel('Cities').inputValue(),'Sharjah','what was typed stays when ShivAi has nothing better');await dialog.getByText('desks.example · 12 pages').waitFor();
+  await dialog.getByLabel('Files for ShivAi').setInputFiles([{name:'price list.pdf',mimeType:'application/pdf',buffer:Buffer.from('x')},{name:'huge.pdf',mimeType:'application/pdf',buffer:Buffer.alloc(5e6)}]);await page.getByText('huge.pdf is larger than 4 MB').waitFor();await dialog.getByText('I added price list.pdf.').waitFor();assert.equal(calls.filter(c=>c[0]==='POST /knowledge/files').length,1);
+  learned('Added your prices. Check the plan and start the team.',{...s.brain.draft,cities:'Dubai'});await page.waitForFunction(()=>[...document.querySelectorAll('.or-plan input')].some(x=>x.value==='Dubai'));await shot('66-setup-filled');
+  await page.setViewportSize({width:390,height:844});await shot('67-setup-phone');assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'the dialog fits a phone');await page.setViewportSize({width:1440,height:1000});
+  await dialog.getByRole('button',{name:'Remove price list.pdf'}).click();await page.waitForTimeout(150);assert.equal(s.brain.files.length,0);assert.equal(s.offer.product,'','nothing is saved before Start team');
   refuse='Someone else is changing this.';await dialog.getByRole('button',{name:'Start team'}).click();await dialog.getByRole('alert').getByText('Someone else is changing this.').waitFor();refuse='';calls.length=0;
-  await dialog.getByRole('button',{name:'Start team'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual(names(),['PUT /offer','PUT /automation','POST /team/start']);await team.getByRole('button',{name:'Pause team'}).waitFor();
+  await dialog.getByRole('button',{name:'Start team'}).click();await dialog.waitFor({state:'detached'});assert.deepEqual(names(),['PUT /offer','PUT /automation','POST /team/start']);assert.equal(s.offer.industries,'Law firms, Clinics');assert.equal(s.offer.tone,'Friendly and direct');await team.getByRole('button',{name:'Pause team'}).waitFor();
 
   // A search is one request, and the work the server reports is what the board shows.
   await go('/outreach/find');await page.getByLabel('Industries').fill('a,b,c,d,e,f,g');assert.equal(await page.getByRole('button',{name:'Find companies'}).isDisabled(),true);await page.getByLabel('Industries').fill('Law firms');await page.getByLabel('Cities').fill('Dubai');

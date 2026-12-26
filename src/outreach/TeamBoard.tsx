@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {CheckCheck, Clock, Pause, Play, ShieldCheck, SlidersHorizontal, Users, Workflow} from 'lucide-react';
 import {ago} from '../api';
 import {Button, Field, Modal, canEdit, useApp} from '../components';
+import {AssistantDialog} from './Assistant';
 import {providerOf, ranDry, writerOf} from './live';
 import {AGENTS, doneToday, queued, useWork} from './pipeline';
 import {forReview, outreach, useOutreach} from './store';
@@ -47,7 +48,7 @@ export default function TeamBoard() {
       <div className="reference-stage-wrap"><button className="reference-stage checkpoint" onClick={() => navigate('/outreach/outbox')}><div className="reference-stage-label"><span>05 - Your approval</span><b className="mobile-stage-status">{review}</b><ShieldCheck size={15}/></div><div className="reference-stage-person"><span><Users size={16}/></span><div><strong>Your sales team</strong><small>Reads and approves</small></div></div><p>{pending ? `${plural(pending, 'email is', 'emails are')} waiting for a person.` : auto ? 'Autopilot is on. Only emails that fail a check come here.' : 'Nothing to approve right now.'}</p><div className="reference-stage-footer"><span>{auto ? 'Autopilot' : 'Nothing goes out without you'}</span><b>{review}</b></div></button></div>
       {card(4, 6)}</div>
     {s.activity.length > 0 && <div className="live-feed" aria-label="What the team just did"><h3><span className="live-feed-dot"/>Happening now</h3><ul>{s.activity.slice(0, 6).map(a => <li key={a.id} className={'live-feed-item' + (now - Date.parse(a.at) < 4000 ? ' new' : '') + (a.kind === 'reply' || a.kind === 'lead' ? ' completed' : '')}><span className="live-feed-text">{a.text}</span>{a.path && <button className="text-button" onClick={() => navigate(a.path!)}>Open</button>}<time dateTime={a.at}>{ago(a.at)}</time></li>)}</ul></div>}
-    {planning && <PlanDialog start={planning === 'start'} onClose={() => setPlanning('')}/>}
+    {planning === 'start' && s.live && s.brain ? <AssistantDialog onClose={() => setPlanning('')}/> : planning && <PlanDialog start={planning === 'start'} onClose={() => setPlanning('')}/>}
   </section>;
 }
 

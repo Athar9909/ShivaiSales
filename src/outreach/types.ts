@@ -42,7 +42,13 @@ export type Job = {id: string; kind: 'find' | 'write' | 'read'; text: string; st
 /** `dry` counts today's searches in a row that found nothing new; `problem` is what stopped the AI work. */
 export type Research = {jobs: Job[]; searches: Search[]; dry: number; problem: string; /** Someone has checked the offer and started the team once. */ started?: boolean};
 
+/** The plan as ShivAi proposes it. It becomes the offer when a person saves it. */
+export type Draft = Pick<Offer, 'product' | 'description' | 'benefits' | 'entry' | 'industries' | 'cities' | 'titles' | 'company_size'>;
+/** The setup chat and what ShivAi has read. `busy` says what it is reading now. */
+export type Brain = {messages: {id: string; from: 'user' | 'shivai'; text: string; at: string}[]; draft: Partial<Draft> | null; draft_at: string; site: string; pages: number; files: {id: string; name: string}[]; busy: string};
+
 export type OutreachState = {
+  /** Empty for the example data and for a server without the setup chat. */ brain?: Brain;
   /** True for the workspace's own data on the server; false for the example data. */
   live: boolean; /** Finds companies. */ ai: AiProvider; /** Writes emails and reads replies; empty for the same one. */ ai_write?: AiProvider | ''; providers: Provider[]; /** What still has to be set up before anything can be sent. */ setup: string[]; research: Research;
   companies: Company[]; contacts: Contact[]; campaigns: Campaign[]; outbox: OutboxItem[]; conversations: Conversation[];

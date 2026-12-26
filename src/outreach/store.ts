@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {ApiError, api} from '../api';
 import {FOUND_NAMES, FOUND_PEOPLE, SIGNAL_VALUES, sampleState} from './sample';
 import {SIGNALS} from './catalog';
-import type {Activity, AgentKey, Company, Automation, CallOutcome, Campaign, Channel, Contact, Lead, Offer, OutboxItem, OutreachState, SendingRules} from './types';
+import type {Activity, AgentKey, Company, Automation, CallOutcome, Campaign, Channel, Contact, Draft, Lead, Offer, OutboxItem, OutreachState, SendingRules} from './types';
 
 // What the outreach pages show. The workspace's own data lives on the server: `outreach.*` sends each change there and
 // shows the state it answers with. The invented example has the same shape, stays in this browser and reaches no server.
@@ -230,6 +230,10 @@ export const outreach = {
   addSearches(searches: {industry: string; city: string; count: number}[]) { return command('/searches', {searches}, 'POST'); },
   tryAgain() { return command('/team/try-again', {}, 'POST'); },
   setAi(change: Partial<Pick<OutreachState, 'ai' | 'ai_write'>>) { return run(s => ({...s, ...change}), '/ai', change, {method: 'PUT', instant: true}); },
+  /** The setup chat. Own workspace only. */
+  askAssistant(text: string, draft: Draft) { return command('/knowledge/ask', {text, draft}, 'POST'); },
+  addKnowledge(file: File) { const body = new FormData(); body.append('file', file); return command('/knowledge/files', body, 'POST'); },
+  removeKnowledge(id: string) { return command('/knowledge/' + id, undefined, 'DELETE'); },
   startTeam() { return run(s => ({...s, automation: {...s.automation, on: true}}), '/team/start'); },
   setAutomation(change: Partial<Pick<Automation, 'on' | 'daily_target' | 'min_score'>>) { return run(s => ({...s, automation: {...s.automation, ...change}}), '/automation', change, {method: 'PUT', instant: true}); },
   saveOffer(offer: Offer) { return run(s => ({...s, offer}), '/offer', offer, {method: 'PUT'}); },

@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {CalendarDays, Database, ExternalLink, Linkedin, Mail, MessageCircle, Phone, Plus, Search, ShieldCheck, Sparkles, X} from 'lucide-react';
 import {Button, Field, Modal, PageHead, Select, canEdit, useApp} from '../components';
 import MailConnections from '../MailConnections';
+import {AssistantDialog} from './Assistant';
 import {INTEGRATIONS, INTEGRATION_GROUPS, Integration, IntegrationGroup} from './catalog';
 import {providerOf, writerOf} from './live';
 import {outreach, readState, useOutreach} from './store';
@@ -42,9 +43,11 @@ function IntegrationDialog({item, onClose}: {item: Integration; onClose: () => v
 }
 
 export function OfferPage() {
+  const [asking, setAsking] = useState(false);
   const s = useOutreach(), {data} = useApp(), act = useAct(), editable = canEdit(data.user.role), [saving, setSaving] = useState(false), [form, setForm] = useState(s.offer), dirty = JSON.stringify(form) !== JSON.stringify(s.offer);
   const text = (key: keyof typeof form, label: string, help?: string, rows = 0, placeholder?: string) => <Field label={label} help={help}>{rows ? <textarea rows={rows} disabled={!editable} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/> : <input disabled={!editable} placeholder={placeholder} value={form[key]} onChange={e => setForm({...form, [key]: e.target.value})}/>}</Field>;
-  return <><PageHead eyebrow="Setup" title="Your offer" description="Everything ShivAi writes comes from here: what you sell, who buys it and what you offer first."/>
+  return <><PageHead eyebrow="Setup" title="Your offer" description="Everything ShivAi writes comes from here: what you sell, who buys it and what you offer first." actions={s.live && s.brain && editable ? <Button onClick={() => setAsking(true)}><Sparkles size={15}/>Fill in with ShivAi</Button> : undefined}/>
+    {asking && <AssistantDialog onClose={() => { setAsking(false); setForm(readState().offer); }}/>}
     <form onSubmit={async e => { e.preventDefault(); setSaving(true); if (await act(outreach.saveOffer(form), 'Your offer is saved.')) setForm(readState().offer); setSaving(false); }}><div className="or-split even"><section className="card or-pad"><h2>What you sell</h2>{text('product', 'Product or service')}{text('description', 'In one or two sentences', undefined, 3)}{text('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 4)}{text('entry', 'What you offer in the first email', 'Something free and useful, not a sales call. It completes “Would you like …?”', 2)}</section>
       <div><section className="card or-pad"><h2>Who buys it</h2>{text('industries', 'Industries')}{text('cities', 'Cities')}{text('titles', 'Job titles that decide')}{text('company_size', 'Company size')}</section>
       <section className="card or-pad"><h2>Who it comes from</h2><div className="form-grid">{text('sender_name', 'Sender name', undefined, 0, data.user.name)}{text('sender_title', 'Job title')}</div><Field label="Tone"><Select disabled={!editable} value={form.tone} onChange={e => setForm({...form, tone: e.target.value})}>{['Friendly and direct', 'Formal', 'Short and informal'].map(x => <option key={x}>{x}</option>)}</Select></Field></section></div></div>
