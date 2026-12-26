@@ -1,25 +1,27 @@
 import React, {useState} from 'react';
-import {CalendarDays, Database, ExternalLink, Linkedin, Mail, MessageCircle, Phone, Plus, Search, ShieldCheck, Sparkles, X} from 'lucide-react';
+import {CalendarDays, Database, Linkedin, Mail, MessageCircle, Phone, Plus, Search, Sparkles, X} from 'lucide-react';
 import {Button, Field, Modal, PageHead, Select, canEdit, useApp} from '../components';
 import MailConnections from '../MailConnections';
 import {AssistantDialog} from './Assistant';
-import {INTEGRATIONS, INTEGRATION_GROUPS, Integration, IntegrationGroup} from './catalog';
-import {providerOf, writerOf} from './live';
+import {INTEGRATIONS, INTEGRATION_GROUPS, Integration, IntegrationGroup, SOURCES, leftAt} from './catalog';
+import {IntegrationDialog} from './IntegrationDialog';
+import {canSearch, planSource, providerOf, writerOf} from './live';
 import {outreach, readState, useOutreach} from './store';
 import {useAct} from './ui';
-import type {AiProvider} from './types';
+import type {AiProvider, SourceId} from './types';
 
 const ICONS: Record<IntegrationGroup, typeof Mail> = {'Find companies': Search, 'Emails and contacts': Database, LinkedIn: Linkedin, 'Email delivery': Mail, 'Calls and messages': Phone, Meetings: CalendarDays};
 
 const AI: {id: AiProvider; name: string}[] = [{id: 'claude', name: 'Claude'}, {id: 'openai', name: 'ChatGPT'}, {id: 'gemini', name: 'Gemini'}];
 /** ShivAi itself: on by default, with the AI service behind it. */
 function ShivAiCard({admin}: {admin: boolean}) {
-  const s = useOutreach(), act = useAct(), ready = (id: AiProvider) => s.providers.some(p => p.id === id && p.configured), chosen = providerOf(s), writer = writerOf(s);
+  const s = useOutreach(), act = useAct(), ready = (id: AiProvider) => s.providers.some(p => p.id === id && p.configured), chosen = providerOf(s), writer = writerOf(s), place = planSource(s);
   const option = (x: typeof AI[number]) => <option key={x.id} value={x.id} disabled={!ready(x.id)}>{x.name}{ready(x.id) ? '' : ' (not set up)'}</option>;
   return <section className="card or-ai" aria-label="ShivAi research"><span className="soft-icon"><Sparkles size={19}/></span><div><h2>ShivAi</h2><p>Finds companies on the web, checks them and writes the first emails. Built in, so nothing needs connecting.</p></div>
-    <Field label="Finds companies"><Select disabled={!admin || !chosen} value={chosen?.id || 'claude'} onChange={e => act(outreach.setAi({ai: e.target.value as AiProvider}))}>{AI.filter(x => x.id !== 'gemini').map(option)}</Select></Field>
-    <Field label="Writes and reads emails"><Select disabled={!admin || !(writer || ready('gemini'))} value={writer && writer.id === s.ai_write ? writer.id : ''} onChange={e => act(outreach.setAi({ai_write: e.target.value as AiProvider | ''}))}><option value="">{chosen ? `Same (${chosen.name})` : 'Same'}</option>{AI.map(option)}</Select></Field>
-    <span className={'badge badge-' + (chosen ? 'won' : 'paused')}>{chosen ? 'On' : s.live ? 'Not set up on this server' : 'Simulated in the example'}</span></section>;
+    <Field label="Looks for companies in"><Select disabled={!admin || s.live && !s.source} value={place || ''} onChange={e => act(outreach.setSource(e.target.value as SourceId))}>{!place && <option value="">Choose a place</option>}{SOURCES.map(x => <option key={x.id} value={x.id} disabled={!canSearch(s, x.id)}>{x.id === 'shivai' ? 'ShivAi web search' : x.name}{canSearch(s, x.id) ? '' : x.integration ? ' (not connected)' : ' (not set up)'}</option>)}</Select></Field>
+    {(!s.live || chosen) && <Field label="Finds companies"><Select disabled={!admin || !chosen} value={chosen?.id || 'claude'} onChange={e => act(outreach.setAi({ai: e.target.value as AiProvider}))}>{AI.filter(x => x.id !== 'gemini').map(option)}</Select></Field>}
+    <Field label="Writes and reads emails"><Select disabled={!admin || !(writer || ready('gemini'))} value={writer && writer.id === s.ai_write ? writer.id : ''} onChange={e => act(outreach.setAi({ai_write: e.target.value as AiProvider | ''}))}><option value="">{chosen ? `Same (${chosen.name})` : s.live && writer ? `Automatic (${writer.name})` : 'Same'}</option>{AI.map(option)}</Select></Field>
+    <span className={'badge badge-' + (s.live && place ? 'won' : 'paused')}>{s.live && place ? 'On' : s.live ? 'Not set up on this server' : 'Simulated in the example'}</span></section>;
 }
 
 export function OutreachIntegrations() {
@@ -27,21 +29,9 @@ export function OutreachIntegrations() {
   return <><PageHead eyebrow="Setup" title="Integrations" description="Connect the accounts Outreach CRM works with. Start with a mailbox; add the rest when you need it."/>
     <ShivAiCard admin={admin}/>
     <MailConnections returnTo="/outreach/integrations"/><p className="muted">Mailboxes are shared with RFQ CRM. A separate address for outreach protects your main one.</p>
-    {INTEGRATION_GROUPS.map(group => { const Icon = ICONS[group]; return <section key={group}><h2 className="or-heading">{group}</h2><div className="or-integrations">{INTEGRATIONS.filter(x => x.group === group).map(x => { const on = s.integrations.includes(x.id); return <article className="card" key={x.id}><div><span className="soft-icon">{x.id === 'whatsapp' ? <MessageCircle size={19}/> : <Icon size={19}/>}</span>{on && <span className="badge badge-paused">On in preview</span>}</div><h3>{x.name}</h3><p>{x.help}</p><Button disabled={!admin} onClick={() => setOpen(x)}>{on ? 'Manage' : 'Connect'}</Button></article>; })}</div></section>; })}
+    {INTEGRATION_GROUPS.map(group => { const Icon = ICONS[group]; return <section key={group}><h2 className="or-heading">{group}</h2><div className="or-integrations">{INTEGRATIONS.filter(x => x.group === group).map(x => { const on = s.integrations.includes(x.id), account = s.connections?.find(c => c.id === x.id); return <article className="card" key={x.id}><div><span className="soft-icon">{x.id === 'whatsapp' ? <MessageCircle size={19}/> : <Icon size={19}/>}</span>{on && <span className={'badge badge-' + (s.live ? 'won' : 'paused')}>{s.live ? 'Connected' : 'On in preview'}</span>}</div><h3>{x.name}</h3><p>{x.help}{account && leftAt(account) && <strong className="or-left">{leftAt(account)}</strong>}</p><Button disabled={!admin} onClick={() => setOpen(x)}>{on ? 'Manage' : 'Connect'}</Button></article>; })}</div></section>; })}
     {!admin && <p className="muted">Only an administrator can connect accounts.</p>}{open && <IntegrationDialog item={open} onClose={() => setOpen(null)}/>}</>;
 }
-function IntegrationDialog({item, onClose}: {item: Integration; onClose: () => void}) {
-  const s = useOutreach(), {toast, data} = useApp(), on = s.integrations.includes(item.id), voice = data.employees.find((e: any) => e.kind === 'voice');
-  return <Modal title={item.name} description={item.help} onClose={onClose}><div className="modal-body">
-    {item.note && <div className="notice notice-blue"><ShieldCheck size={17}/>{item.note}</div>}
-    {item.auth === 'voice' && <p>{voice ? `${voice.name}, your voice employee, will place the calls.` : 'Your workspace has no voice employee yet.'}</p>}
-    {item.auth === 'signin' && <p>You will sign in on {item.name} and choose what ShivAi may use.</p>}
-    {item.fields.map(f => <Field key={f} label={f}><input disabled placeholder="Available when the connection goes live"/></Field>)}
-    <div className="notice notice-amber">This connection is not live yet, so no account details are collected.{!s.live && ' You can turn it on in the preview to see how the pages change.'}</div>
-    {item.site && <a className="text-link or-site" href={item.site} target="_blank" rel="noopener noreferrer">Open {item.name}<ExternalLink size={13}/></a>}
-  </div><div className="modal-footer"><Button onClick={onClose}>Close</Button>{!s.live && <Button variant="primary" onClick={() => { outreach.toggleIntegration(item.id); toast(on ? `${item.name} is off in the preview.` : `${item.name} is on in the preview.`); onClose(); }}>{on ? 'Turn off in preview' : 'Turn on in preview'}</Button>}</div></Modal>;
-}
-
 export function OfferPage() {
   const [asking, setAsking] = useState(false);
   const s = useOutreach(), {data} = useApp(), act = useAct(), editable = canEdit(data.user.role), [saving, setSaving] = useState(false), [form, setForm] = useState(s.offer), dirty = JSON.stringify(form) !== JSON.stringify(s.offer);

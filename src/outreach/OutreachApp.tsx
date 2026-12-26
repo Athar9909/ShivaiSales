@@ -4,7 +4,8 @@ import {Empty, Button, useApp} from '../components';
 import {CampaignsPage, FindPage, ProspectsPage} from './PipelinePages';
 import {OfferPage, OutreachIntegrations, RulesPage} from './SetupPages';
 import {CallsPage, LeadsPage, OutboxPage, OutreachToday, RepliesPage} from './WorkPages';
-import {providerOf, useConnection} from './live';
+import {SOURCES} from './catalog';
+import {planSource, providerOf, useConnection} from './live';
 import {useExampleTeam} from './pipeline';
 import {openOutreach, outreach, useOutreach} from './store';
 
@@ -33,12 +34,12 @@ export default function OutreachApp() {
 function Workspace({workspace, live, stale, onSwitch}: {workspace: string; live: boolean; stale: boolean; onSwitch?: () => void}) {
   const {route, navigate, toast} = useApp();
   openOutreach(workspace, live);
-  const s = useOutreach(), ai = providerOf(s);
+  const s = useOutreach(), place = planSource(s), finder = place === 'shivai' ? providerOf(s)?.name : SOURCES.find(x => x.id === place)?.name;
   useExampleTeam(!live);
   const Page = PAGES[outreachPage(route)];
   return <div className="outreach">{!live
     ? <div className="or-preview"><FlaskConical size={16}/><span><strong>Preview with example data.</strong> The team is simulated and sped up, with invented companies. Nothing is really searched, sent or called.</span>{onSwitch && <button onClick={onSwitch}>Use my workspace</button>}<button onClick={() => { outreach.reset(); toast('Example data restored.'); }}>Start over</button></div>
     : stale ? <div className="or-preview" role="status"><CloudOff size={16}/><span><strong>Connection lost.</strong> This page may be out of date. It catches up by itself when ShivAi can be reached.</span></div>
-    : <div className="or-preview live"><Sparkles size={16}/><span><strong>{ai ? `Live research with ${ai.name}.` : 'Your own workspace.'}</strong> {s.setup.length ? 'Companies are real and come from public web pages. Nothing can be sent until sending is set up.' : s.rules.mode === 'autopilot' ? 'Companies and emails are real. Autopilot sends emails that pass every check.' : 'Companies and emails are real. An email goes out only after someone approves it.'}</span><button onClick={onSwitch}>See example data</button></div>}
+    : <div className="or-preview live"><Sparkles size={16}/><span><strong>{finder ? `Live research with ${finder}.` : 'Your own workspace.'}</strong> {s.setup.length ? 'Companies are real and come from public web pages. Nothing can be sent until sending is set up.' : s.rules.mode === 'autopilot' ? 'Companies and emails are real. Autopilot sends emails that pass every check.' : 'Companies and emails are real. An email goes out only after someone approves it.'}</span><button onClick={onSwitch}>See example data</button></div>}
     {Page ? <Page/> : <div className="card"><Empty title="This page does not exist" action={<Button onClick={() => navigate('/outreach')}>Go to Today</Button>}/></div>}</div>;
 }

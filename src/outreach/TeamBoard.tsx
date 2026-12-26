@@ -3,7 +3,8 @@ import {CheckCheck, Clock, Pause, Play, ShieldCheck, SlidersHorizontal, Users, W
 import {ago} from '../api';
 import {Button, Field, Modal, canEdit, useApp} from '../components';
 import {AssistantDialog} from './Assistant';
-import {providerOf, ranDry, writerOf} from './live';
+import {SOURCES} from './catalog';
+import {planSource, providerOf, ranDry, writerOf} from './live';
 import {AGENTS, doneToday, queued, useWork} from './pipeline';
 import {forReview, outreach, useOutreach} from './store';
 import {plural, useAct} from './ui';
@@ -16,14 +17,14 @@ const DONE: Record<AgentKey, string> = {find: 'found today', filter: 'checked to
 export default function TeamBoard() {
   const s = useOutreach(), work = useWork(), {navigate, data} = useApp(), act = useAct(), editable = canEdit(data.user.role), [planning, setPlanning] = useState<'' | 'plan' | 'start'>(''), [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const {on, daily_target} = s.automation, done = doneToday(s), problem = s.research.problem, unused = s.live && !on && !s.research.started, pending = s.outbox.filter(forReview).length, provider = providerOf(s), writer = writerOf(s), noAi = s.live && !provider, busy = AGENTS.filter(a => work[a.key]).length;
-  const stateOf = (i: number): keyof typeof STATE => work[AGENTS[i].key] ? 'working' : s.live && i === 4 && s.setup.length || noAi && (i === 0 || i === 3) ? 'off' : problem && (i === 0 || i === 3) ? 'stopped' : s.live && i === 4 ? 'available' : !on ? 'paused' : i > 0 && i < 4 && AGENTS.slice(0, i).some(a => work[a.key]) ? 'waiting' : 'available';
+  const {on, daily_target} = s.automation, done = doneToday(s), problem = s.research.problem, unused = s.live && !on && !s.research.started, pending = s.outbox.filter(forReview).length, provider = providerOf(s), writer = writerOf(s), place = planSource(s), finder = place === 'shivai' ? provider?.name : SOURCES.find(x => x.id === place)?.name, busy = AGENTS.filter(a => work[a.key]).length;
+  const stateOf = (i: number): keyof typeof STATE => work[AGENTS[i].key] ? 'working' : s.live && i === 4 && s.setup.length || s.live && (i === 0 && !place || i === 3 && !writer) ? 'off' : problem && (i === 0 || i === 3) ? 'stopped' : s.live && i === 4 ? 'available' : !on ? 'paused' : i > 0 && i < 4 && AGENTS.slice(0, i).some(a => work[a.key]) ? 'waiting' : 'available';
   function text(i: number) {
     const agent = AGENTS[i], state = stateOf(i);
     if (state === 'paused') return unused ? 'Starts when you start the team.' : 'The team is paused.';
     if (state === 'working') return work[agent.key]!.text;
     if (state === 'stopped') return 'Stopped. See the message above.';
-    if (state === 'off') return i === 4 ? `Cannot send yet. ${s.setup[0]}` : 'No AI service is set up on this server yet.';
+    if (state === 'off') return i === 4 ? `Cannot send yet. ${s.setup[0]}` : i === 0 && writer ? 'Nowhere to search yet. Connect Serper in Integrations, or choose OpenStreetMap there.' : 'No AI service is set up on this server yet.';
     if (s.live && agent.key === 'find' && done.find < daily_target && ranDry(s)) return 'No new companies in these places today. Add industries or cities in the daily plan.';
     if (agent.key === 'find') return done.find >= daily_target ? `Today’s ${plural(daily_target, 'company', 'companies')} found. Starts again tomorrow.` : 'Add industries and cities in Your offer to start.';
     if (agent.key === 'follow' && s.rules.paused) return 'Sending is paused in the Outbox.';
@@ -40,7 +41,7 @@ export default function TeamBoard() {
       <div className="reference-stage-footer"><span>{done[agent.key]} {DONE[agent.key]}</span><b>{name}</b></div></button></div>; };
   const auto = s.rules.mode === 'autopilot', review = pending ? `${pending} to check` : 'All clear';
   return <section className="reference-operations card or-team" aria-label="Your AI outreach team">
-    <div className="reference-operations-heading"><div className="reference-operations-title"><span className="reference-operations-icon"><Workflow size={21}/></span><div><div><h2>Live AI Outreach</h2><span className={'reference-live ' + (busy ? 'busy' : problem || !on ? 'paused' : '')}><i/>{busy ? `${busy} working now` : problem ? 'Stopped' : unused ? 'Ready to start' : !on ? 'Paused' : 'Ready'}</span></div><p>{daily_target} new companies a day, from search to first email{provider && `, by ShivAi with ${provider.name}${writer && writer.id !== provider.id ? ` and ${writer.name}` : ''}`}. {done.skipped > 0 && `${done.skipped} set aside today.`}</p></div></div>
+    <div className="reference-operations-heading"><div className="reference-operations-title"><span className="reference-operations-icon"><Workflow size={21}/></span><div><div><h2>Live AI Outreach</h2><span className={'reference-live ' + (busy ? 'busy' : problem || !on ? 'paused' : '')}><i/>{busy ? `${busy} working now` : problem ? 'Stopped' : unused ? 'Ready to start' : !on ? 'Paused' : 'Ready'}</span></div><p>{daily_target} new companies a day, from search to first email{s.live && finder && `, by ShivAi with ${finder}${writer && writer.name !== finder ? ` and ${writer.name}` : ''}`}. {done.skipped > 0 && `${done.skipped} set aside today.`}</p></div></div>
       <div className="reference-employee-chips">{AGENTS.map(a => <button key={a.key} className={work[a.key] ? 'working' : ''} onClick={() => navigate(a.path)}><i className={'status-dot ' + (on ? '' : 'paused')}/>{a.name}</button>)}</div>
       {editable && <div className="or-team-actions"><Button onClick={() => setPlanning('plan')}><SlidersHorizontal size={14}/>Daily plan</Button><Button variant={unused ? 'primary' : undefined} onClick={() => { if (unused) return setPlanning('start'); void act(outreach.setAutomation({on: !on}), on ? 'The team is paused.' : 'The team is back at work.'); }}>{on ? <><Pause size={14}/>Pause team</> : <><Play size={14}/>{unused ? 'Start team' : 'Resume team'}</>}</Button></div>}</div>
     {s.live && problem && <div className="notice notice-amber or-notice" role="alert"><span><strong>ShivAi stopped looking and writing.</strong> {problem}</span>{editable && <Button onClick={() => act(outreach.tryAgain())}>Try again</Button>}</div>}

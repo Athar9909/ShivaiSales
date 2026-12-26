@@ -1,4 +1,4 @@
-import type {CallOutcome, Channel, EmailStatus, Intent, LeadStage} from './types';
+import type {CallOutcome, Channel, Connected, EmailStatus, Intent, LeadStage, SourceId} from './types';
 
 export type SignalInfo = {code: string; label: string; help: string; group: 'Growth' | 'Website' | 'Online presence'};
 export const SIGNALS: SignalInfo[] = [
@@ -13,20 +13,20 @@ export const SIGNALS: SignalInfo[] = [
   {code: 'SEARCH_RANK', label: 'Search position', help: 'Where they appear when buyers search for their service.', group: 'Online presence'},
 ];
 
-/** Where companies are found. Prices are the provider's public list price per 1,000 searches or businesses. */
-export type Source = {id: string; integration: string | null; name: string; help: string; per_thousand: number};
+/** Where companies are found. Prices are the provider's public list price per 1,000 searches. */
+export type Source = {id: SourceId; integration: string | null; name: string; help: string; per_thousand: number};
 export const SOURCES: Source[] = [
   {id: 'shivai', integration: null, name: 'ShivAi', help: 'Searches the web, reads company sites and explains why each one fits.', per_thousand: 0},
-  {id: 'osm', integration: null, name: 'OpenStreetMap', help: 'Public map data. No account needed.', per_thousand: 0},
-  {id: 'serper', integration: 'serper', name: 'Serper', help: 'Google search results with positions.', per_thousand: 1},
-  {id: 'dataforseo', integration: 'dataforseo', name: 'DataForSEO', help: 'Business listings with phone, rating and website.', per_thousand: 0.37},
+  {id: 'osm', integration: null, name: 'OpenStreetMap', help: 'Free public map data. No account needed. Best for shops, clinics, hotels and offices.', per_thousand: 0},
+  {id: 'serper', integration: 'serper', name: 'Serper', help: 'Google search results. 2,500 free searches with a new account.', per_thousand: 1},
+  {id: 'dataforseo', integration: 'dataforseo', name: 'DataForSEO', help: 'Google Maps listings with phone and rating.', per_thousand: 2},
 ];
 
 export type IntegrationGroup = 'Find companies' | 'Emails and contacts' | 'LinkedIn' | 'Email delivery' | 'Calls and messages' | 'Meetings';
-export type Integration = {id: string; name: string; group: IntegrationGroup; help: string; auth: 'key' | 'login' | 'signin' | 'voice'; fields: string[]; site: string; note?: string};
+export type Integration = {id: string; name: string; group: IntegrationGroup; help: string; auth: 'key' | 'login' | 'signin' | 'voice'; fields: string[]; site: string; note?: string; /** Can be connected now. `fields` are sent under these names. */ live?: {names: string[]; how: string}};
 export const INTEGRATIONS: Integration[] = [
-  {id: 'serper', name: 'Serper', group: 'Find companies', help: 'Search Google for companies in your market.', auth: 'key', fields: ['API key'], site: 'https://serper.dev'},
-  {id: 'dataforseo', name: 'DataForSEO', group: 'Find companies', help: 'Business listings, map results and search positions.', auth: 'login', fields: ['API login', 'API password'], site: 'https://dataforseo.com'},
+  {id: 'serper', name: 'Serper', group: 'Find companies', help: 'Search Google for companies in your market.', auth: 'key', fields: ['API key'], site: 'https://serper.dev/api-key', live: {names: ['key'], how: 'Sign up at serper.dev, open API Key and copy it here. A new account has 2,500 free searches and needs no card.'}},
+  {id: 'dataforseo', name: 'DataForSEO', group: 'Find companies', help: 'Google Maps listings with phone numbers and ratings.', auth: 'login', fields: ['API login', 'API password'], site: 'https://app.dataforseo.com/api-access', live: {names: ['login', 'password'], how: 'Copy both from API Access in your DataForSEO account. The API password is not your website password.'}},
   {id: 'apify', name: 'Apify', group: 'Find companies', help: 'Run web scrapers and bring their results in as companies.', auth: 'key', fields: ['API token'], site: 'https://apify.com'},
   {id: 'firecrawl', name: 'Firecrawl', group: 'Find companies', help: 'Read company websites that need a full browser.', auth: 'key', fields: ['API key'], site: 'https://www.firecrawl.dev'},
   {id: 'hunter', name: 'Hunter', group: 'Emails and contacts', help: 'Find the address pattern a company uses.', auth: 'key', fields: ['API key'], site: 'https://hunter.io'},
@@ -41,6 +41,8 @@ export const INTEGRATIONS: Integration[] = [
   {id: 'calendly', name: 'Calendly', group: 'Meetings', help: 'Share your booking page in replies.', auth: 'key', fields: ['Access token'], site: 'https://calendly.com'},
 ];
 export const INTEGRATION_GROUPS: IntegrationGroup[] = ['Find companies', 'Emails and contacts', 'LinkedIn', 'Email delivery', 'Calls and messages', 'Meetings'];
+
+export const leftAt = (x: Connected) => x.left === null ? '' : x.id === 'dataforseo' ? `$${x.left.toFixed(2)} left` : `${x.left.toLocaleString('en-US')} searches left`;
 
 type Tone = 'green' | 'blue' | 'amber' | 'red' | 'neutral';
 export type Label = [string, Tone];

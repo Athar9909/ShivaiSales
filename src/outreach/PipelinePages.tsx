@@ -2,24 +2,26 @@ import React, {useMemo, useState} from 'react';
 import {Building2, Globe, Mail, MapPin, Pause, Phone, Play, Plus, Search, Trash2, UserX, Users} from 'lucide-react';
 import {ago, number} from '../api';
 import {Button, Empty, Field, Modal, PageHead, SearchInput, Select, canEdit, useApp} from '../components';
-import {CHANNEL, CONTACT_STAGE, EMAIL_STATUS, SIGNALS, SOURCES} from './catalog';
-import {canCall, canEmail, companyOf, contactOf, firstEmail, outreach, useOutreach} from './store';
+import {CHANNEL, CONTACT_STAGE, EMAIL_STATUS, INTEGRATIONS, SIGNALS, SOURCES, leftAt} from './catalog';
+import {canCall, canEmail, companyOf, contactOf, firstEmail, outreach, readState, useOutreach} from './store';
 import {Pills, Tag, plural, useAct} from './ui';
-import type {Channel, Company} from './types';
+import {canSearch, planSource} from './live';
+import {IntegrationDialog} from './IntegrationDialog';
+import type {Channel, Company, SourceId} from './types';
 
 const list = (text: string) => [...new Set(text.split(/[,;\n]/).map(x => x.trim()).filter(Boolean))];
 
 export function FindPage() {
   const s = useOutreach(), {navigate, toast, data} = useApp(), act = useAct(), [starting, setStarting] = useState(false), noOffer = s.live && !s.offer.product.trim(), editable = canEdit(data.user.role);
-  const [industries, setIndustries] = useState(s.live ? list(s.offer.industries)[0] || '' : s.offer.industries), [cities, setCities] = useState(s.live ? list(s.offer.cities)[0] || '' : s.offer.cities), [source, setSource] = useState('shivai'), [limit, setLimit] = useState(5);
+  const [industries, setIndustries] = useState(s.live ? list(s.offer.industries)[0] || '' : s.offer.industries), [cities, setCities] = useState(s.live ? list(s.offer.cities)[0] || '' : s.offer.cities), [picked, setSource] = useState<SourceId | ''>(''), [connecting, setConnecting] = useState<SourceId | ''>(''), [limit, setLimit] = useState(5);
+  const admin = data.user.role === 'administrator', source = picked && canSearch(s, picked) ? picked : planSource(s) || (canSearch(s, 'osm') ? 'osm' : 'shivai'), usable = canSearch(s, source);
   const kinds = list(industries), places = list(cities), chosen = SOURCES.find(x => x.id === source)!, searches = kinds.length * places.length;
-  // Listings are priced per business returned, search results per search.
-  const cost = (source === 'serper' ? searches : searches * limit) * chosen.per_thousand / 1000;
+  const cost = searches * chosen.per_thousand / 1000;
   const max = s.live ? 10 : 100, tooMany = s.live && searches > 6;
   async function run() {
     if (s.live) {
       setStarting(true);
-      const ok = await act(outreach.addSearches(kinds.flatMap(industry => places.map(city => ({industry, city, count: limit})))), 'Rayan is on it. Each search takes a few minutes.');
+      const ok = await act(outreach.addSearches(kinds.flatMap(industry => places.map(city => ({industry, city, count: limit, source})))), 'Rayan is on it. Each search takes a few minutes.');
       setStarting(false); if (ok) navigate('/outreach'); return;
     }
     const found = kinds.reduce((sum, kind) => sum + outreach.find(kind, places, limit, chosen.name), 0);
@@ -31,14 +33,14 @@ export function FindPage() {
       <section className="card or-pad"><h2>Who to look for</h2>
         <Field label="Industries" help="Separate with commas."><input value={industries} onChange={e => setIndustries(e.target.value)}/></Field>
         <Field label="Cities" help="Separate with commas."><input value={cities} onChange={e => setCities(e.target.value)}/></Field>
-        <fieldset className="or-choices"><legend>Where to look</legend>{SOURCES.map(x => { const ready = s.live ? x.id === 'shivai' : !x.integration || s.integrations.includes(x.integration); return <label key={x.id} className={(source === x.id ? 'selected ' : '') + (ready ? '' : 'locked')}><input type="radio" name="source" checked={source === x.id} disabled={!ready} onChange={() => setSource(x.id)}/><span><strong>{x.name}</strong><small>{x.help}</small></span>{ready ? <em>{x.id === 'shivai' ? 'Built in' : x.per_thousand ? `$${x.per_thousand.toFixed(2)} per 1,000` : 'Free'}</em> : s.live ? <em>Not available yet</em> : <button type="button" className="text-link" onClick={() => navigate('/outreach/integrations')}>Connect</button>}</label>; })}</fieldset>
+        <fieldset className="or-choices"><legend>Where to look</legend>{SOURCES.map(x => { const ready = canSearch(s, x.id), account = s.connections?.find(c => c.id === x.id); return <label key={x.id} className={(source === x.id ? 'selected ' : '') + (ready ? '' : 'locked')}><input type="radio" name="source" checked={source === x.id} disabled={!ready} onChange={() => setSource(x.id)}/><span><strong>{x.name}</strong><small>{x.help}</small></span>{ready ? <em>{x.id === 'shivai' ? 'Built in' : account && leftAt(account) || (x.per_thousand ? `$${x.per_thousand.toFixed(2)} per 1,000` : 'Free')}</em> : s.live && (!x.integration || account) ? <em>{x.id === 'shivai' ? 'Needs Claude or ChatGPT on the server' : 'No AI service on the server'}</em> : s.live && !admin ? <em>An administrator can connect it</em> : <button type="button" className="text-link" onClick={() => s.live ? setConnecting(x.id) : navigate('/outreach/integrations')}>Connect</button>}</label>; })}</fieldset>
         <Field label="Companies per search"><input type="number" min={1} max={max} value={limit} onChange={e => setLimit(Math.max(1, Math.min(max, Math.round(Number(e.target.value)) || 1)))}/></Field>
         {noOffer && <div className="notice notice-amber or-notice"><span>Say what you sell first, so ShivAi knows which companies fit. <button type="button" className="text-link" onClick={() => navigate('/outreach/offer')}>Open Your offer</button></span></div>}
-        <div className="or-run"><p><strong>{plural(searches, 'search', 'searches')}</strong><span>{tooMany ? 'Choose up to 6 searches at a time' : s.live ? 'A few minutes each' : cost ? `About $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)}` : 'No cost'}</span></p><Button variant="primary" busy={starting} disabled={!searches || !editable || tooMany || noOffer || starting} onClick={run}><Search size={16}/>Find companies</Button></div>
+        <div className="or-run"><p><strong>{plural(searches, 'search', 'searches')}</strong><span>{tooMany ? 'Choose up to 6 searches at a time' : s.live ? 'A few minutes each' : cost ? `About $${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)}` : 'No cost'}</span></p><Button variant="primary" busy={starting} disabled={!searches || !editable || tooMany || noOffer || starting || !usable} onClick={run}><Search size={16}/>Find companies</Button></div>
       </section></div>
       <section className="card or-pad"><h2>Reasons to contact them</h2><p className="or-lede">Turn on the signs that make a company a good prospect. The first email is built on one of them.</p>
         {(['Growth', 'Website', 'Online presence'] as const).map(group => <div key={group} className="or-signals"><h3>{group}</h3>{SIGNALS.filter(x => x.group === group).map(x => <label key={x.code}><input type="checkbox" disabled={!editable} checked={s.signals.includes(x.code)} onChange={() => act(outreach.toggleSignal(x.code))}/><span><strong>{x.label}</strong><small>{x.help}</small></span></label>)}</div>)}
-      </section></div></>;
+      </section></div>{connecting && <IntegrationDialog item={INTEGRATIONS.find(x => x.id === connecting)!} onClose={() => { if (canSearch(readState(), connecting)) setSource(connecting); setConnecting(''); }}/>}</>;
 }
 
 export function ProspectsPage() {
