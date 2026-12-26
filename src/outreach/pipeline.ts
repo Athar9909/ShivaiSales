@@ -118,6 +118,8 @@ const STAGE_OF: Record<Job['kind'], AgentKey> = {find: 'find', write: 'write', r
 function serverWork(s: OutreachState): Work {
   const now: Work = {};
   for (const job of s.research.jobs) now[STAGE_OF[job.kind]] ||= {id: job.id, text: job.text, started: job.started};
+  // Rayan searches several places side by side, so each search gets its own line.
+  if (now.find) now.find.text = s.research.jobs.filter(job => job.kind === 'find').map(job => job.text).join('\n');
   const mail = s.outbox.find(o => o.status === 'sending');
   if (mail) now.follow = {id: mail.id, text: `Sending the approved email to ${label(s, mail.contact_id)}`, started: Date.parse(mail.at)};
   return now;

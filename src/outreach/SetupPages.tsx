@@ -8,7 +8,7 @@ import {IntegrationDialog} from './IntegrationDialog';
 import {canSearch, planSource, providerOf, writerOf} from './live';
 import {outreach, readState, useOutreach} from './store';
 import {useAct} from './ui';
-import type {AiProvider, SourceId} from './types';
+import type {AiProvider, SourceChoice} from './types';
 
 const ICONS: Record<IntegrationGroup, typeof Mail> = {'Find companies': Search, 'Emails and contacts': Database, LinkedIn: Linkedin, 'Email delivery': Mail, 'Calls and messages': Phone, Meetings: CalendarDays};
 
@@ -18,10 +18,10 @@ function ShivAiCard({admin}: {admin: boolean}) {
   const s = useOutreach(), act = useAct(), ready = (id: AiProvider) => s.providers.some(p => p.id === id && p.configured), chosen = providerOf(s), writer = writerOf(s), place = planSource(s);
   const option = (x: typeof AI[number]) => <option key={x.id} value={x.id} disabled={!ready(x.id)}>{x.name}{ready(x.id) ? '' : ' (not set up)'}</option>;
   return <section className="card or-ai" aria-label="ShivAi research"><span className="soft-icon"><Sparkles size={19}/></span><div><h2>ShivAi</h2><p>Finds companies on the web, checks them and writes the first emails. Built in, so nothing needs connecting.</p></div>
-    <Field label="Looks for companies in"><Select disabled={!admin || s.live && !s.source} value={place || ''} onChange={e => act(outreach.setSource(e.target.value as SourceId))}>{!place && <option value="">Choose a place</option>}{SOURCES.map(x => <option key={x.id} value={x.id} disabled={!canSearch(s, x.id)}>{x.id === 'shivai' ? 'ShivAi web search' : x.name}{canSearch(s, x.id) ? '' : x.integration ? ' (not connected)' : ' (not set up)'}</option>)}</Select></Field>
+    <Field label="Looks for companies in"><Select disabled={!admin || s.live && !s.source} value={place} onChange={e => act(outreach.setSource(e.target.value as SourceChoice))}>{SOURCES.map(x => <option key={x.id} value={x.id} disabled={!canSearch(s, x.id)}>{x.name}{canSearch(s, x.id) ? '' : x.integration ? ' (not connected)' : ' (not set up)'}</option>)}</Select></Field>
     {(!s.live || chosen) && <Field label="Finds companies"><Select disabled={!admin || !chosen} value={chosen?.id || 'claude'} onChange={e => act(outreach.setAi({ai: e.target.value as AiProvider}))}>{AI.filter(x => x.id !== 'gemini').map(option)}</Select></Field>}
     <Field label="Writes and reads emails"><Select disabled={!admin || !(writer || ready('gemini'))} value={writer && writer.id === s.ai_write ? writer.id : ''} onChange={e => act(outreach.setAi({ai_write: e.target.value as AiProvider | ''}))}><option value="">{chosen ? `Same (${chosen.name})` : s.live && writer ? `Automatic (${writer.name})` : 'Same'}</option>{AI.map(option)}</Select></Field>
-    <span className={'badge badge-' + (s.live && place ? 'won' : 'paused')}>{s.live && place ? 'On' : s.live ? 'Not set up on this server' : 'Simulated in the example'}</span></section>;
+    <span className={'badge badge-' + (s.live && canSearch(s, place) ? 'won' : 'paused')}>{s.live && canSearch(s, place) ? 'On' : s.live ? 'Not set up on this server' : 'Simulated in the example'}</span></section>;
 }
 
 export function OutreachIntegrations() {

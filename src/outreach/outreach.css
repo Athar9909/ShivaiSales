@@ -204,6 +204,8 @@
 .or-ai h2 { margin: 0 0 4px; }
 .or-ai p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
 .or-ai .badge { flex: none; }
+/* One line per place Rayan searches. */
+.or-team .reference-stage > p { white-space: pre-line; }
 .or-team .or-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 @media (max-width: 760px) { .or-ai { flex-wrap: wrap; padding: 18px; } .or-ai > div:first-of-type { flex-basis: calc(100% - 60px); } }
 

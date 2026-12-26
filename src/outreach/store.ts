@@ -2,7 +2,7 @@ import {useSyncExternalStore} from 'react';
 import {ApiError, api} from '../api';
 import {FOUND_NAMES, FOUND_PEOPLE, SIGNAL_VALUES, sampleState} from './sample';
 import {SIGNALS} from './catalog';
-import type {Activity, AgentKey, Company, Automation, CallOutcome, Campaign, Channel, Contact, Draft, Lead, Offer, OutboxItem, OutreachState, SendingRules, SourceId} from './types';
+import type {Activity, AgentKey, Company, Automation, CallOutcome, Campaign, Channel, Contact, Draft, Lead, Offer, OutboxItem, OutreachState, SendingRules, SourceChoice} from './types';
 
 // What the outreach pages show. The workspace's own data lives on the server: `outreach.*` sends each change there and
 // shows the state it answers with. The invented example has the same shape, stays in this browser and reaches no server.
@@ -227,10 +227,10 @@ export const outreach = {
     }, `/leads/${key}/hand-over`);
   },
   /** Searches a person asked for; Rayan does these before the daily plan, also while the team is paused. */
-  addSearches(searches: {industry: string; city: string; count: number; source: SourceId}[]) { return command('/searches', {searches}, 'POST'); },
+  addSearches(searches: {industry: string; city: string; count: number; source: SourceChoice}[]) { return command('/searches', {searches}, 'POST'); },
   tryAgain() { return command('/team/try-again', {}, 'POST'); },
   setAi(change: Partial<Pick<OutreachState, 'ai' | 'ai_write'>>) { return run(s => ({...s, ...change}), '/ai', change, {method: 'PUT', instant: true}); },
-  setSource(source: SourceId) { return run(s => ({...s, source}), '/source', {source}, {method: 'PUT', instant: true}); },
+  setSource(source: SourceChoice) { return run(s => ({...s, source}), '/source', {source}, {method: 'PUT', instant: true}); },
   /** Own workspace only: the server checks the key with the service before it keeps it. */
   connect(id: string, keys: Record<string, string>) { return command('/connections/' + id, keys, 'PUT'); },
   disconnect(id: string) { return command('/connections/' + id, undefined, 'DELETE'); },

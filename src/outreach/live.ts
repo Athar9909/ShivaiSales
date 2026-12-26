@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from 'react';
 import {loadOutreach, openOutreach} from './store';
-import type {OutreachState, SourceId} from './types';
+import {SOURCES} from './catalog';
+import type {OutreachState, SourceChoice, SourceId} from './types';
 
 // The workspace's own outreach, kept fresh while a page is open. The team itself works on the server, also when nobody looks.
 const POLL = 4000, DRY = 3;
@@ -36,8 +37,12 @@ export const providerOf = (s: OutreachState) => { const ready = s.providers.filt
 /** The AI service that writes emails, reads replies and judges the sites a search service found. */
 export const writerOf = (s: OutreachState) => s.providers.find(p => p.configured && p.id === s.ai_write) || providerOf(s) || s.providers.find(p => p.configured);
 /** Can this place be searched now? ShivAi's own search needs an AI that may search the web; the others need one that reads. */
-export const canSearch = (s: OutreachState, id: SourceId) => id === 'shivai' ? !s.live || Boolean(providerOf(s)) : (!s.live || Boolean(writerOf(s))) && (id === 'osm' || s.integrations.includes(id));
-/** Where the daily plan looks: the chosen place, or a connected account when that one cannot be used. */
-export const planSource = (s: OutreachState): SourceId | undefined => ([s.source || 'shivai', 'shivai', 'serper', 'dataforseo'] as SourceId[]).find(id => canSearch(s, id));
+export const canSearch = (s: OutreachState, id: SourceChoice): boolean => id === 'auto' ? allPlaces(s).length > 0 : id === 'shivai' ? !s.live || Boolean(providerOf(s)) : id === 'gemini' ? !s.live || s.providers.some(p => p.id === 'gemini' && p.configured) : (!s.live || Boolean(writerOf(s))) && (id === 'osm' || s.integrations.includes(id));
+/** Everything free or connected; ShivAi's own web search costs more, so it is a choice or the last resort. */
+function allPlaces(s: OutreachState): SourceId[] { const ready = (['osm', 'gemini', 'serper', 'dataforseo'] as const).filter(id => canSearch(s, id)); return ready.length ? ready : canSearch(s, 'shivai') ? ['shivai'] : []; }
+/** What the daily plan is set to: the chosen place while it can be used, or else all of them. */
+export const planSource = (s: OutreachState): SourceChoice => s.source && canSearch(s, s.source) ? s.source : 'auto';
+/** The places the team searches side by side, by name. */
+export function finders(s: OutreachState): string[] { const plan = planSource(s); return (plan === 'auto' ? allPlaces(s) : [plan]).map(id => id === 'shivai' ? providerOf(s)?.name || 'ShivAi' : SOURCES.find(x => x.id === id)!.name); }
 /** Several searches in a row brought nothing new today, so the team stops spending on more. */
 export const ranDry = (s: OutreachState) => s.research.dry >= DRY;

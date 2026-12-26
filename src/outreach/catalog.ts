@@ -1,4 +1,4 @@
-import type {CallOutcome, Channel, Connected, EmailStatus, Intent, LeadStage, SourceId} from './types';
+import type {CallOutcome, Channel, Connected, EmailStatus, Intent, LeadStage, SourceChoice} from './types';
 
 export type SignalInfo = {code: string; label: string; help: string; group: 'Growth' | 'Website' | 'Online presence'};
 export const SIGNALS: SignalInfo[] = [
@@ -14,12 +14,14 @@ export const SIGNALS: SignalInfo[] = [
 ];
 
 /** Where companies are found. Prices are the provider's public list price per 1,000 searches. */
-export type Source = {id: SourceId; integration: string | null; name: string; help: string; per_thousand: number};
+export type Source = {id: SourceChoice; integration: string | null; name: string; help: string; per_thousand: number};
 export const SOURCES: Source[] = [
-  {id: 'shivai', integration: null, name: 'ShivAi', help: 'Searches the web, reads company sites and explains why each one fits.', per_thousand: 0},
+  {id: 'auto', integration: null, name: 'All at once', help: 'OpenStreetMap, Gemini and the accounts you connect search at the same time. Finds the most.', per_thousand: 0},
   {id: 'osm', integration: null, name: 'OpenStreetMap', help: 'Free public map data. No account needed. Best for shops, clinics, hotels and offices.', per_thousand: 0},
+  {id: 'gemini', integration: null, name: 'Gemini', help: 'Names companies it knows. ShivAi opens each website to check them.', per_thousand: 0},
   {id: 'serper', integration: 'serper', name: 'Serper', help: 'Google search results. 2,500 free searches with a new account.', per_thousand: 1},
   {id: 'dataforseo', integration: 'dataforseo', name: 'DataForSEO', help: 'Google Maps listings with phone and rating.', per_thousand: 2},
+  {id: 'shivai', integration: null, name: 'ShivAi web search', help: 'Claude or ChatGPT searches the web and explains why each company fits.', per_thousand: 0},
 ];
 
 export type IntegrationGroup = 'Find companies' | 'Emails and contacts' | 'LinkedIn' | 'Email delivery' | 'Calls and messages' | 'Meetings';

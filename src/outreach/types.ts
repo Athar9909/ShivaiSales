@@ -37,7 +37,9 @@ export type Automation = {on: boolean; daily_target: number; min_score: number; 
 export type AiProvider = 'claude' | 'openai' | 'gemini';
 export type Search = {id: string; industry: string; city: string; count: number};
 /** Where companies are looked up. */
-export type SourceId = 'shivai' | 'osm' | 'serper' | 'dataforseo';
+export type SourceId = 'shivai' | 'osm' | 'gemini' | 'serper' | 'dataforseo';
+/** One place to look, or all of them at the same time. */
+export type SourceChoice = SourceId | 'auto';
 /** The workspace's own account at a search service. `left`: searches at Serper, US dollars at DataForSEO. The key itself never comes back. */
 export type Connected = {id: SourceId; shown: string; left: number | null; at: string};
 export type Provider = {id: AiProvider; name: string; configured: boolean};
@@ -56,5 +58,5 @@ export type OutreachState = {
   /** True for the workspace's own data on the server; false for the example data. */
   live: boolean; /** Finds companies. */ ai: AiProvider; /** Writes emails and reads replies; empty for the same one. */ ai_write?: AiProvider | ''; providers: Provider[]; /** What still has to be set up before anything can be sent. */ setup: string[]; research: Research;
   companies: Company[]; contacts: Contact[]; campaigns: Campaign[]; outbox: OutboxItem[]; conversations: Conversation[];
-  calls: Call[]; leads: Lead[]; signals: string[]; do_not_contact: string[]; offer: Offer; rules: SendingRules; integrations: string[]; /** Where the daily plan looks. */ source?: SourceId; connections?: Connected[]; automation: Automation; activity: Activity[];
+  calls: Call[]; leads: Lead[]; signals: string[]; do_not_contact: string[]; offer: Offer; rules: SendingRules; integrations: string[]; /** Where the daily plan looks. */ source?: SourceChoice; connections?: Connected[]; automation: Automation; activity: Activity[];
 };

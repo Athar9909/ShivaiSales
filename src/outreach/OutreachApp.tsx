@@ -4,8 +4,7 @@ import {Empty, Button, useApp} from '../components';
 import {CampaignsPage, FindPage, ProspectsPage} from './PipelinePages';
 import {OfferPage, OutreachIntegrations, RulesPage} from './SetupPages';
 import {CallsPage, LeadsPage, OutboxPage, OutreachToday, RepliesPage} from './WorkPages';
-import {SOURCES} from './catalog';
-import {planSource, providerOf, useConnection} from './live';
+import {finders, useConnection} from './live';
 import {useExampleTeam} from './pipeline';
 import {openOutreach, outreach, useOutreach} from './store';
 
@@ -34,7 +33,7 @@ export default function OutreachApp() {
 function Workspace({workspace, live, stale, onSwitch}: {workspace: string; live: boolean; stale: boolean; onSwitch?: () => void}) {
   const {route, navigate, toast} = useApp();
   openOutreach(workspace, live);
-  const s = useOutreach(), place = planSource(s), finder = place === 'shivai' ? providerOf(s)?.name : SOURCES.find(x => x.id === place)?.name;
+  const s = useOutreach(), finder = finders(s).join(', ').replace(/, ([^,]+)$/, ' and $1');
   useExampleTeam(!live);
   const Page = PAGES[outreachPage(route)];
   return <div className="outreach">{!live
