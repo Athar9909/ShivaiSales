@@ -2,7 +2,8 @@
 // every company must end up written to or set aside, and nothing may go out without approval.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=path.resolve(__dirname,'../dist'),shots=process.env.SHOTS;
+// Needs the build with the example team: VITE_OUTREACH_EXAMPLE=1 npx vite build --outDir <folder>, then DIST=<folder>.
+const root=path.resolve(process.env.DIST||'dist'),shots=process.env.SHOTS;
 const user={id:'u1',name:'Sales Owner',email:'owner@example.test',role:'administrator',platform_role:'tenant'};
 const bootstrap={user,workspace:{id:'ws',name:'Workspace',onboarded:true},features:{outreach:true},settings:{automation:true,currency:'AED'},rfqs:[],products:[],customers:[],team:[user],jobs:[],mailboxes:[],employees:[],employee_runs:[],integrations:{},requirements:[]};
 const types={'.css':'text/css','.js':'application/javascript','.woff2':'font/woff2'};

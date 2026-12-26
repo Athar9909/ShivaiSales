@@ -11,7 +11,7 @@ export type Connection = {status: 'loading' | 'ready' | 'missing' | 'failed'; er
 export function useConnection(workspace: string): Connection {
   const [value, setValue] = useState<{status: Connection['status']; error: string; stale: boolean}>(() => ({status: openOutreach(workspace), error: '', stale: false})), [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const known = openOutreach(workspace); if (known === 'missing') return;
+    const known = openOutreach(workspace); if (known === 'missing' && !attempt) return;
     let active = true, busy = false, opened = known === 'ready', misses = 0, timer = 0;
     const set = (next: Partial<typeof value>) => { if (active) setValue(old => Object.entries(next).every(([k, v]) => old[k as keyof typeof old] === v) ? old : {...old, ...next}); };
     async function refresh() {
@@ -46,3 +46,9 @@ export const planSource = (s: OutreachState): SourceChoice => s.source && canSea
 export function finders(s: OutreachState): string[] { const plan = planSource(s); return (plan === 'auto' ? allPlaces(s) : [plan]).map(id => id === 'shivai' ? providerOf(s)?.name || 'ShivAi' : SOURCES.find(x => x.id === id)!.name); }
 /** Several searches in a row brought nothing new today, so the team stops spending on more. */
 export const ranDry = (s: OutreachState) => s.research.dry >= DRY;
+/** The next thing to set up before emails can go out, and the page where that is done; null when all is ready. */
+export function nextSetup(s: OutreachState, mailboxes: number): {text: string; path: string; label: string} | null {
+  const text = s.setup[0]; if (!text) return null;
+  if (/^Choose the mailbox/.test(text) && !mailboxes) return {text: 'Connect a mailbox in Integrations.', path: '/outreach/integrations', label: 'Connect a mailbox'};
+  return /in Integrations/.test(text) ? {text, path: '/outreach/integrations', label: 'Open Integrations'} : /in Your offer/.test(text) ? {text, path: '/outreach/offer', label: 'Open Your offer'} : {text, path: '/outreach/rules', label: 'Open Sending rules'};
+}

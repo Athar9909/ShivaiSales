@@ -2,7 +2,8 @@
 // finding companies to handing a lead over. Also checks that the preview never writes to the live CRM.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const root=path.resolve(__dirname,'../dist'),shots=process.env.SHOTS;
+// Needs the build with the example team: VITE_OUTREACH_EXAMPLE=1 npx vite build --outDir <folder>, then DIST=<folder>.
+const root=path.resolve(process.env.DIST||'dist'),shots=process.env.SHOTS;
 const user={id:'u1',name:'Sales Owner',email:'owner@example.test',role:'administrator',platform_role:'tenant'};
 const bootstrap={user,workspace:{id:'ws',name:'Workspace',onboarded:true},features:{outreach:true},settings:{automation:true,currency:'AED'},rfqs:[],products:[],customers:[],team:[user],jobs:[],mailboxes:[],employees:[{id:'e9',name:'Ava',title:'Voice',kind:'voice'}],employee_runs:[],integrations:{},requirements:[]};
 const operations={metrics:{running:0,queued:0,completed_today:0,completed_week:0,average_ms:0},recent:[],triage:{received_today:0,requirements_today:0,filtered_today:0,awaiting_pickup:0},monitor:{employee:{name:'Vera'},checks_today:0,retries_today:0,escalated_today:0,max_attempts:3},employees:[],active:[],feed:[],attention:[]};

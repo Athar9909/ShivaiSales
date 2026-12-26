@@ -6,6 +6,8 @@ import {INTENT, LEAD_STAGE, OUTCOME} from './catalog';
 import {canCall, companyOf, contactOf, draftProblems, firstName, forReview, outreach, useOutreach} from './store';
 import TeamBoard from './TeamBoard';
 import {Pills, Tag, plural, useAct, when} from './ui';
+import {nextSetup} from './live';
+import {profileMissing, signature} from './signature';
 import type {CallOutcome, Lead, OutboxItem, OutreachState} from './types';
 
 const who = (s: OutreachState, key: string) => { const contact = contactOf(s, key); return {contact, company: companyOf(s, contact)}; };
@@ -16,7 +18,7 @@ export function OutreachToday() {
   // Each stage counts everyone who got at least that far.
   const reached = s.contacts.filter(c => ['contacted', 'replied', 'lead'].includes(c.stage)).length, replied = s.contacts.filter(c => ['replied', 'lead'].includes(c.stage)).length;
   const funnel: [string, number, string][] = [['People found', s.contacts.length, '/outreach/prospects'], ['Contacted', reached, '/outreach/campaigns'], ['Replied', replied, '/outreach/replies'], ['Became leads', s.leads.length, '/outreach/leads'], ['Sent to RFQ CRM', s.leads.filter(l => l.stage === 'handed_over').length, '/outreach/leads']];
-  const setup: [boolean, string, string][] = [[Boolean(data.mailboxes.length), 'Connect a mailbox to send from', '/outreach/integrations'], ...(s.live ? [[Boolean(s.rules.mailbox_id), 'Choose which mailbox to send from', '/outreach/rules'] as [boolean, string, string]] : []), [Boolean(s.offer.sender_name), 'Say who the emails come from', '/outreach/offer'], [Boolean(s.rules.postal_address), 'Add your business address', '/outreach/rules']];
+  const setup: [boolean, string, string][] = [[Boolean(data.mailboxes.length), 'Connect a mailbox to send from', '/outreach/integrations'], ...(s.live ? [[Boolean(s.rules.mailbox_id), 'Choose which mailbox to send from', '/outreach/rules'] as [boolean, string, string]] : []), [Boolean(s.offer.sender_name && s.offer.company && s.offer.address), 'Add your name and company details', '/outreach/offer']];
   const tasks: [number, string, string, string, typeof Mail][] = [[unread.length, 'to read', 'New replies', '/outreach/replies', MessageSquare], [pending.length, 'to approve', 'Emails waiting', '/outreach/outbox', Mail], [calls.length, 'planned', 'Calls to make', '/outreach/calls', Phone], [leads.length, 'open', 'Leads to pass on', '/outreach/leads', Users]];
   const left = setup.filter(([done]) => !done);
   return <><PageHead eyebrow="Outreach CRM" title="Today" description="What needs you now, and how your new business is moving." actions={<Button variant="primary" onClick={() => navigate('/outreach/find')}><Search size={16}/>Find clients</Button>}/>
@@ -37,14 +39,16 @@ export function OutboxPage() {
   const items = s.outbox.filter(o => inTab(o, tab)), item = items.find(o => o.id === selected) || items[0], problems = item?.status === 'pending' ? draftProblems(s, item) : [], failed = item?.status === 'failed';
   const count = (t: OutboxTab) => s.outbox.filter(o => inTab(o, t)).length;
   useEffect(() => { setEditing(false); setSubject(item?.subject || ''); setBody(item?.body || ''); }, [item?.id]);
-  const footer = (o: OutboxItem) => o.conversation_id ? '' : s.live ? `\n\n${s.rules.opt_out_line}\n${s.offer.sender_name && o.body.trim().endsWith(s.offer.sender_name) ? '' : (s.offer.sender_name || '[sender name]') + ', '}${s.rules.postal_address || '[business address]'}` : s.rules.opt_out_line ? '\n\n' + s.rules.opt_out_line : '';
+  const footer = (o: OutboxItem) => '\n\n' + signature(s.offer);
+  const optOut = (o: OutboxItem) => !o.conversation_id && s.rules.opt_out_line, missing = profileMissing(s.offer);
   const info = item && who(s, item.contact_id);
   return <><PageHead eyebrow="Work" title="Outbox" description={s.rules.mode === 'approval' ? 'Every email waits here until someone approves it.' : 'Autopilot is on. Emails that fail a check still wait here.'} actions={<>{approver && <Button onClick={() => act(outreach.saveRules({paused: !s.rules.paused}))}>{s.rules.paused ? <><Play size={15}/>Resume sending</> : <><Pause size={15}/>Pause sending</>}</Button>}</>}/>
     {s.rules.paused && <div className="notice notice-amber or-notice"><Pause size={17}/>Sending is paused. Approved emails wait until you resume.</div>}
     <div className="card list-card"><div className="or-toolbar"><Pills label="Outbox view" value={tab} onChange={t => { setTab(t); setSelected(''); }} options={[['pending', 'To review', count('pending')], ['approved', 'Approved', count('approved')], ['sent', 'Sent', count('sent')], ['stopped', 'Stopped', count('stopped')]]}/></div>
       {item && info ? <div className="or-desk"><ul className="or-list">{items.map(o => { const {contact, company} = who(s, o.contact_id); return <li key={o.id}><button aria-current={o.id === item.id ? 'true' : undefined} onClick={() => setSelected(o.id)}><strong>{contact?.name}</strong><small>{company?.name}</small><p>{o.subject}</p></button></li>; })}</ul>
         <article className="or-detail"><header><div><h2>{editing ? 'Edit email' : item.subject}</h2><p>To {info.contact?.name}, {info.contact?.title} · {info.contact?.email}</p></div><span className="badge badge-neutral">{item.conversation_id ? 'Reply' : 'Email ' + item.step}</span></header>
-          {editing ? <><Field label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)}/></Field><Field label="Message"><textarea rows={11} value={body} onChange={e => setBody(e.target.value)}/></Field></> : <pre className="or-email">{item.body}{footer(item)}</pre>}
+          {editing ? <><Field label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)}/></Field><Field label="Message"><textarea rows={11} value={body} onChange={e => setBody(e.target.value)}/></Field></> : <pre className="or-email">{item.body.trim()}{footer(item)}{optOut(item) && <small>{optOut(item)}</small>}</pre>}
+          {!editing && ['pending', 'approved'].includes(item.status) && missing.length > 0 && <div className="notice notice-amber or-notice" role="status"><span>The signature has no {missing.join(', ')} yet. Complete it so readers see a real company. {editable && <button type="button" className="text-link" onClick={() => navigate('/outreach/offer')}>Open Your offer</button>}</span></div>}
           {!editing && info.company && info.company.signals.length > 0 && !item.conversation_id && <div className="or-evidence"><strong>What this is based on</strong>{info.company.signals.map(x => <span key={x.code}>{x.label}: {x.value}</span>)}<small>Check the claim on their website before you approve it.</small></div>}
           {tab === 'pending' && problems.length > 0 && !editing && <div className="notice notice-amber or-notice" role="status"><ul>{problems.map(p => <li key={p}>{p}</li>)}</ul></div>}
           {failed ? <div className="notice notice-amber or-notice" role="status"><span><strong>Was this email sent?</strong> {item.reason} Look in the Sent folder of your mailbox, then say what you found.</span></div> : item.reason && <p className="muted">{item.reason}</p>}
@@ -62,7 +66,7 @@ export function RepliesPage() {
   const s = useOutreach(), {data, navigate, route} = useApp(), act = useAct(), editable = canEdit(data.user.role);
   const wanted = new URLSearchParams(route.split('?')[1] || '').get('id') || '';
   const [tab, setTab] = useState<'open' | 'closed'>(() => s.conversations.find(c => c.id === wanted)?.status || 'open'), [selected, setSelected] = useState(wanted), [reply, setReply] = useState('');
-  const items = s.conversations.filter(c => c.status === tab), item = items.find(c => c.id === selected) || items[0], info = item && who(s, item.contact_id);
+  const setup = nextSetup(s, data.mailboxes.length), items = s.conversations.filter(c => c.status === tab), item = items.find(c => c.id === selected) || items[0], info = item && who(s, item.contact_id);
   const waiting = item && s.outbox.find(o => o.conversation_id === item.id && ['pending', 'approved'].includes(o.status)), lead = item && s.leads.find(l => l.contact_id === item.contact_id && l.stage !== 'lost');
   useEffect(() => { setReply(waiting?.body || ''); if (item && editable) void outreach.readConversation(item.id).catch(() => {}); }, [item?.id]);
   // A draft that arrives while the conversation is open never replaces what someone is typing.
@@ -75,6 +79,7 @@ export function RepliesPage() {
           <div className="or-thread">{item.messages.map((m, i) => <div key={i} className={m.from}><small>{m.from === 'us' ? 'You' : info.contact!.name} · {when(m.at)}</small><p>{m.body}</p></div>)}</div>
           {item.status === 'open' && editable && <><Field label={waiting ? 'Your reply (waiting in the Outbox)' : 'Your reply'}><textarea rows={6} value={reply} onChange={e => setReply(e.target.value)}/></Field><footer><Button variant="primary" disabled={!reply.trim() || /\[Add your answer/.test(reply)} onClick={() => act(outreach.draftReply(item.id, reply), 'Reply is in the Outbox, ready to approve.')}><Mail size={15}/>{waiting ? 'Update reply' : 'Send to Outbox'}</Button>{!waiting && <Button onClick={suggest}><Sparkles size={15}/>Start from a draft</Button>}</footer></>}
           {editable && <div className="or-actions or-next">{lead ? <Button onClick={() => navigate('/outreach/leads')}><Users size={15}/>Open lead</Button> : item.status === 'open' && <Button onClick={() => act(outreach.makeLead(item.contact_id, 'reply', item.messages.filter(m => m.from === 'them').at(-1)?.body), `${info.contact!.name} is now a lead.`)}><Users size={15}/>Make a lead</Button>}{canCall(s, info.contact) && <Button onClick={async () => { if (await act(outreach.planCall(item.contact_id, 'Follow up on their reply'), 'Call planned.')) navigate('/outreach/calls'); }}><Phone size={15}/>Plan a call</Button>}<Button variant="ghost" onClick={() => act(outreach.closeConversation(item.id, item.status === 'open'))}>{item.status === 'open' ? 'Close conversation' : 'Reopen'}</Button>{info.contact.stage !== 'opted_out' && <Button variant="ghost" onClick={() => act(outreach.optOut(item.contact_id), `${info.contact!.name} will not be contacted again.`)}>Do not contact</Button>}</div>}</article></div>
+        : tab === 'open' && setup ? <Empty title="Sending is not set up yet" description={`Answers appear here once your emails go out. ${setup.text}`} action={<Button variant="primary" onClick={() => navigate(setup.path)}>{setup.label}</Button>}/>
         : <Empty title="No conversations here" description="When someone answers an email, the conversation opens here."/>}
     </div></>;
 }

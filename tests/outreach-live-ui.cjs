@@ -1,6 +1,6 @@
 // Browser test of a workspace's own outreach against a small stand-in for the API. Checks that the pages show what the server
-// says, that success is only reported once the server confirmed it, that approval sends the text that was read, and that the
-// example data never reaches the server.
+// says, that success is only reported once the server confirmed it, that approval sends the text that was read, and that
+// invented companies are never shown.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'../dist'),shots=process.env.SHOTS;
@@ -49,8 +49,8 @@ const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_
 
   // A server that cannot answer shows an error, never invented companies. One without outreach only has the example.
   mode='down';await page.goto('http://127.0.0.1:'+server.address().port+'/#/outreach');await see('Outreach CRM could not be opened');assert.doesNotMatch(await main.innerText(),/Marlowe|example data/);
-  mode='missing';await main.getByRole('button',{name:'Try again'}).click();await see('Preview with example data');assert.equal(await main.getByRole('button',{name:'Use my workspace'}).count(),0);
-  mode='ok';await page.reload();await see('Live research with OpenStreetMap and Gemini');await shot('60-live-ready');
+  mode='missing';await main.getByRole('button',{name:'Try again'}).click();await see('It is not available on this server right now.');assert.doesNotMatch(await main.innerText(),/Marlowe|example data/);
+  mode='ok';await page.evaluate(()=>localStorage.setItem('shivai-outreach-example','1'));await main.getByRole('button',{name:'Try again'}).click();await see('Live research with OpenStreetMap and Gemini');assert.equal(await main.getByText(/example data/i).count(),0);const bar=main.locator('.or-preview');assert.ok((await bar.boundingBox()).height<48,'the bar is one line');await bar.getByRole('button',{name:'Finish setup'}).click();await main.getByRole('heading',{level:1,name:'Sending rules'}).waitFor();await go('/outreach');await shot('60-live-ready');
 
   // Opening pages changes nothing on the server and shows nothing invented.
   for(const p of ['/outbox','/replies','/calls','/leads','/prospects','/campaigns','/offer','/rules','/integrations','/find']){await go('/outreach'+p);assert.equal(await main.locator('h1').count(),1,p);await flat();assert.doesNotMatch(await main.innerText(),/Marlowe/,p)}
@@ -65,7 +65,11 @@ const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_
   await writes.selectOption('');await page.waitForTimeout(150);assert.equal(s.ai_write,'');await go('/outreach');calls.length=0;
 
   // Starting the team saves the offer and the plan first. A refusal stays in the dialog.
-  await go('/outreach');assert.match(await card('Dana').innerText(),/Choose the mailbox[\s\S]*Needs setup/);await team.getByRole('button',{name:'Start team'}).click();
+  await go('/outreach');assert.match(await card('Dana').innerText(),/Choose the mailbox[\s\S]*Needs setup/);
+  // "Needs setup" leads to the page where it is done, and an empty Replies page says why it is empty.
+  await card('Dana').click();await main.getByRole('heading',{name:'Sending rules',level:1}).waitFor();await go('/outreach/replies');await see('Sending is not set up yet');await see('Choose the mailbox to send from');await shot('63-replies-setup');
+  await main.getByRole('button',{name:'Open Sending rules'}).click();await main.getByRole('heading',{name:'Sending rules',level:1}).waitFor();push({setup:SETUP.slice(1)});await go('/outreach/replies');await main.getByRole('button',{name:'Open Your offer'}).click();await main.getByRole('heading',{name:'Your offer',level:1}).waitFor();
+  push({setup:[]});await go('/outreach/replies');await see('No conversations here');push({setup:SETUP});await go('/outreach');await team.getByRole('button',{name:'Start team'}).click();
   // The user gives a website and a file; ShivAi's answer fills the plan, and what they typed goes along.
   const learned=(text,draft)=>push({brain:{...s.brain,busy:'',site:'desks.example',pages:12,draft,draft_at:text,messages:[...s.brain.messages,{id:'a'+text.length,from:'shivai',text,at}]}});
   const box1=dialog.getByLabel('Message to ShivAi');await dialog.getByLabel('Cities').fill('Sharjah');assert.equal(await dialog.getByRole('button',{name:'Send'}).isDisabled(),true);await shot('64-setup-chat');
@@ -116,11 +120,17 @@ const draft=(id,contact_id,status='pending',extra={})=>({id,contact_id,campaign_
   // A stopped team says why and waits for a person.
   await go('/outreach');push({research:{...s.research,jobs:[],problem:'Your Claude allowance is used up.'}});await team.getByRole('alert').getByText(/allowance is used up/).waitFor();assert.match(await card('Rayan').innerText(),/Stopped/);await shot('66-live-stopped');await team.getByRole('button',{name:'Try again'}).click();await team.getByRole('alert').waitFor({state:'detached'});
 
-  // The example is apart from the workspace: playing with it sends nothing, and switching back finds everything unchanged.
-  calls.length=0;await main.getByRole('button',{name:'See example data'}).click();await see('Preview with example data');await go('/outreach/outbox');await main.getByRole('button',{name:'Approve',exact:true}).click();await page.waitForTimeout(2500);assert.deepEqual(calls,[]);await main.getByRole('button',{name:'Use my workspace'}).click();await see('Live research with OpenStreetMap and Gemini');assert.doesNotMatch(await main.innerText(),/Marlowe/);
+  // The company profile becomes the signature, in the preview and under the email that waits for approval.
+  push({setup:[],outbox:[draft('sig','c1')],contacts:[...s.contacts.filter(c=>c.id!=='c1'),contact('c1','sigco','Sig Reader')],companies:[...s.companies,company('sigco','Sigco')],offer:{...s.offer,sender_name:'',company:'',address:'',phone:'',website:''}});
+  await go('/outreach/outbox');await main.getByText('The signature has no sender name, company name, address, phone, website yet.').waitFor();assert.doesNotMatch(await main.innerText(),/\[sender name\]|\[business address\]/);await main.getByRole('button',{name:'Open Your offer'}).click();
+  for(const [label,value] of [['Sender name','Sara Ali'],['Job title','Sales Director'],['Company name','Desks & Co'],['Website','https://www.desks.example/'],['Phone','+971 4 555 0100'],['Company email','sales@desks.example'],['Business address','Office 12, Dubai, UAE'],['Licence or registration number','CN-1']])await main.getByLabel(new RegExp('^'+label+'(?! *s| that)')).fill(value);
+  const sign='Kind regards,\n\nSara Ali\nSales Director\nDesks & Co\nPhone: +971 4 555 0100\nEmail: sales@desks.example\nWebsite: www.desks.example\nAddress: Office 12, Dubai, UAE\nRegistration: CN-1';assert.equal((await main.getByLabel('Signature').textContent()).trim(),sign);assert.equal(await main.getByText('Still empty').count(),0);
+  await main.getByLabel('Subject lines').selectOption('upper');await main.getByText(/Spam filters often count/).waitFor();await main.getByLabel('Subject lines').selectOption('title');await shot('80-profile');await page.setViewportSize({width:390,height:844});await shot('81-profile-phone');await page.setViewportSize({width:1440,height:1000});
+  await main.getByRole('button',{name:'Save offer'}).click();await page.waitForTimeout(300);assert.equal(s.offer.company,'Desks & Co');await go('/outreach/outbox');assert.ok((await main.locator('.or-email').textContent()).includes(sign));await see('Reply stop and I will not write again.');assert.equal(await main.getByText('The signature has no').count(),0);await shot('82-outbox-signature');
+  assert.match(await main.locator('.or-email small').textContent(),/Reply stop/);
   // Losing the connection keeps the page and says so.
   mode='down';await main.getByText('Connection lost.').waitFor({timeout:20000});mode='ok';await main.getByText('Live research with OpenStreetMap and Gemini').waitFor();const before=gets;await go('/today');await page.waitForTimeout(4500);assert.ok(gets-before<=1,'no polling outside outreach');
   await page.setViewportSize({width:390,height:844});await go('/outreach');await team.waitFor();await shot('67-live-phone');for(const p of ['/rules','/outbox','/leads']){await go('/outreach'+p);await flat()}
-  assert.deepEqual(errors,[]);console.log('PASS: the pages follow the server, confirm only what it confirmed, approve the text that was read, and keep the example data apart.');
+  assert.deepEqual(errors,[]);console.log('PASS: the pages follow the server, confirm only what it confirmed, approve the text that was read, and never show invented companies.');
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

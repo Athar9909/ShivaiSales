@@ -28,7 +28,8 @@ export type Call = {id: string; contact_id: string; reason: string; script: stri
 export type LeadStage = 'new' | 'qualified' | 'handed_over' | 'lost';
 export type Lead = {id: string; contact_id: string; stage: LeadStage; origin: 'reply' | 'call' | 'manual'; need: string; quantity: string; needed_by: string; notes: string; created_at: string; /** The RFQ it became in RFQ CRM. */ rfq_id?: string | null; rfq_number?: string | null};
 
-export type Offer = {product: string; description: string; benefits: string; entry: string; industries: string; cities: string; titles: string; company_size: string; sender_name: string; sender_title: string; tone: string};
+export type Offer = {product: string; description: string; benefits: string; entry: string; industries: string; cities: string; titles: string; company_size: string; sender_name: string; sender_title: string; tone: string;
+  /** The company profile in the signature under every email. */ company?: string; website?: string; phone?: string; email?: string; address?: string; registration?: string; /** Subjects: Each Main Word, or ALL CAPITALS. */ subject_style?: 'title' | 'upper'};
 export type SendingRules = {mode: 'approval' | 'autopilot'; paused: boolean; daily_limit: number; start: string; end: string; weekdays_only: boolean; timezone: string; /** The mailbox outreach is sent from; empty until chosen. */ mailbox_id: string; calls_after_reply_only: boolean; opt_out_line: string; postal_address: string};
 export type Activity = {id: string; at: string; text: string; kind: 'find' | 'email' | 'reply' | 'call' | 'lead' | 'setup'; path?: string};
 export type AgentKey = 'find' | 'filter' | 'check' | 'write' | 'follow';
@@ -49,7 +50,7 @@ export type Job = {id: string; kind: 'find' | 'write' | 'read'; text: string; st
 export type Research = {jobs: Job[]; searches: Search[]; dry: number; problem: string; /** Someone has checked the offer and started the team once. */ started?: boolean};
 
 /** The plan as ShivAi proposes it. It becomes the offer when a person saves it. */
-export type Draft = Pick<Offer, 'product' | 'description' | 'benefits' | 'entry' | 'industries' | 'cities' | 'titles' | 'company_size'>;
+export type Draft = Record<'product' | 'description' | 'benefits' | 'entry' | 'industries' | 'cities' | 'titles' | 'company_size' | 'company' | 'website' | 'phone' | 'email' | 'address' | 'registration', string>;
 /** The setup chat and what ShivAi has read. `busy` says what it is reading now. */
 export type Brain = {messages: {id: string; from: 'user' | 'shivai'; text: string; at: string}[]; draft: Partial<Draft> | null; draft_at: string; site: string; pages: number; files: {id: string; name: string}[]; busy: string};
 

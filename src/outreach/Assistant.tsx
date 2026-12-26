@@ -8,7 +8,7 @@ import type {Brain, Draft} from './types';
 // The setup chat: the user names their website or adds files, ShivAi reads them and fills in the plan. A person checks it before anything starts.
 const ACCEPT = '.pdf,.docx,.xlsx,.xls,.csv,.txt,.png,.jpg,.jpeg,.webp', MAX_BYTES = 4 * 1024 * 1024;
 const EMPTY: Brain = {messages: [], draft: null, draft_at: '', site: '', pages: 0, files: [], busy: ''};
-const KEYS = ['product', 'description', 'benefits', 'entry', 'industries', 'cities', 'titles', 'company_size'] as const;
+const KEYS = ['product', 'description', 'benefits', 'entry', 'industries', 'cities', 'titles', 'company_size', 'company', 'website', 'phone', 'email', 'address', 'registration'] as const;
 const pick = (from: Partial<Draft>): Draft => Object.fromEntries(KEYS.map(key => [key, from[key] || ''])) as Draft;
 
 export function AssistantDialog({onClose}: {onClose: () => void}) {
@@ -73,6 +73,8 @@ export function AssistantDialog({onClose}: {onClose: () => void}) {
       <section className="or-plan" aria-label="Your plan"><h3>Your plan</h3><p className="muted">{brain.draft_at ? 'Filled in by ShivAi. Change anything that is not right.' : 'ShivAi fills this in. You can also type it yourself.'}</p>
         {field('product', 'What you sell')}{field('description', 'In one or two sentences', undefined, 3)}{field('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 3)}{field('entry', 'What the first email offers', 'Something free and useful.', 2)}{field('industries', 'Who to look for', 'Industries, separated with commas.', 2)}{field('cities', 'Cities', 'Separated with commas.')}{field('titles', 'Job titles that decide')}
         <div className="form-grid">{field('company_size', 'Company size')}<Field label="Companies a day"><input type="number" min={1} max={200} value={target} onChange={e => setTarget(e.target.value)}/></Field></div>
+        <h3>Your company</h3><p className="muted">Goes in the signature of every email.</p>
+        <div className="form-grid">{field('company', 'Company name')}{field('website', 'Website')}{field('phone', 'Phone')}{field('email', 'Company email')}</div>{field('address', 'Business address')}{field('registration', 'Licence or registration number')}
       </section>
     </div>
     {error && <div className="notice notice-red or-assistant-error" role="alert">{error}</div>}
