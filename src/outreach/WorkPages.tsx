@@ -1,11 +1,12 @@
 import React, {useEffect, useState} from 'react';
-import {ArrowRight, Building2, Check, CheckCheck, Mail, MessageSquare, Pause, Pencil, Phone, Play, Search, Sparkles, Users, X} from 'lucide-react';
+import {ArrowRight, Building2, Check, CheckCheck, ListChecks, Mail, MessageSquare, Pause, Pencil, Phone, Play, Search, Sparkles, Users, X} from 'lucide-react';
 import {date} from '../api';
 import {Button, Empty, Field, Modal, PageHead, Select, canApprove, canEdit, useApp} from '../components';
 import {INTENT, LEAD_STAGE, OUTCOME} from './catalog';
-import {canCall, companyOf, contactOf, draftProblems, firstName, forReview, outreach, useOutreach} from './store';
+import {canCall, companyOf, contactOf, draftProblems, firstName, forReview, outreach, readState, useOutreach} from './store';
 import TeamBoard from './TeamBoard';
 import {Pills, Tag, plural, useAct, when} from './ui';
+import {Guide, useGuide} from './Guide';
 import {nextSetup} from './live';
 import {profileMissing, signature} from './signature';
 import type {CallOutcome, Lead, OutboxItem, OutreachState} from './types';
@@ -18,34 +19,48 @@ export function OutreachToday() {
   // Each stage counts everyone who got at least that far.
   const reached = s.contacts.filter(c => ['contacted', 'replied', 'lead'].includes(c.stage)).length, replied = s.contacts.filter(c => ['replied', 'lead'].includes(c.stage)).length;
   const funnel: [string, number, string][] = [['People found', s.contacts.length, '/outreach/prospects'], ['Contacted', reached, '/outreach/campaigns'], ['Replied', replied, '/outreach/replies'], ['Became leads', s.leads.length, '/outreach/leads'], ['Sent to RFQ CRM', s.leads.filter(l => l.stage === 'handed_over').length, '/outreach/leads']];
-  const setup: [boolean, string, string][] = [[Boolean(data.mailboxes.length), 'Connect a mailbox to send from', '/outreach/integrations'], ...(s.live ? [[Boolean(s.rules.mailbox_id), 'Choose which mailbox to send from', '/outreach/rules'] as [boolean, string, string]] : []), [Boolean(s.offer.sender_name && s.offer.company && s.offer.address), 'Add your name and company details', '/outreach/offer']];
+  const {next} = useGuide(), key = 'shivai-outreach-guide-' + data.workspace.id, [hidden, setHidden] = useState(() => { try { return localStorage.getItem(key) === 'hidden'; } catch { return false; } });
+  const hide = (value: boolean) => { setHidden(value); try { localStorage.setItem(key, value ? 'hidden' : 'shown'); } catch { /* storage blocked: it stays as is until the page closes */ } };
+  // What is still needed before anything can go out is never hidden.
+  const guide = Boolean(next) || !hidden;
   const tasks: [number, string, string, string, typeof Mail][] = [[unread.length, 'to read', 'New replies', '/outreach/replies', MessageSquare], [pending.length, 'to approve', 'Emails waiting', '/outreach/outbox', Mail], [calls.length, 'planned', 'Calls to make', '/outreach/calls', Phone], [leads.length, 'open', 'Leads to pass on', '/outreach/leads', Users]];
-  const left = setup.filter(([done]) => !done);
-  return <><PageHead eyebrow="Outreach CRM" title="Today" description="What needs you now, and how your new business is moving." actions={<Button variant="primary" onClick={() => navigate('/outreach/find')}><Search size={16}/>Find clients</Button>}/>
+  return <><PageHead eyebrow="Outreach CRM" title="Today" description="What needs you now, and how your new business is moving." actions={<>{!guide && <Button onClick={() => hide(false)}><ListChecks size={16}/>How it works</Button>}<Button variant="primary" onClick={() => navigate('/outreach/find')}><Search size={16}/>Find clients</Button></>}/>
+    {guide && <Guide onHide={next ? undefined : () => hide(true)}/>}
     <TeamBoard/>
     <div className="or-tasks">{tasks.map(([count, unit, title, path, Icon]) => <button key={title} className="card" onClick={() => navigate(path)}><span><Icon size={17}/>{title}</span><strong>{count}</strong><small>{count ? unit : 'All clear'}</small></button>)}</div>
     <div className="or-split even"><div>
       <section className="card or-pad"><h2>From stranger to customer</h2><ul className="or-funnel">{funnel.map(([label, count, path]) => <li key={label}><button onClick={() => navigate(path)}><span>{label}</span><i><b style={{width: Math.max(count ? 2 : 0, count / Math.max(1, s.contacts.length) * 100) + '%'}}/></i><strong>{count}</strong></button></li>)}</ul></section></div><div>
       <section className="card or-pad"><h2>Latest replies</h2>{s.conversations.length ? <ul className="or-rows">{s.conversations.slice(0, 4).map(c => { const {contact, company} = who(s, c.contact_id), last = c.messages.at(-1); return <li key={c.id}><button onClick={() => navigate('/outreach/replies?id=' + c.id)}><span><strong>{contact?.name}, {company?.name}</strong><small>{last?.body}</small></span><Tag label={INTENT[c.intent]}/><ArrowRight size={15}/></button></li>; })}</ul> : <p className="muted">Replies appear here as soon as someone answers.</p>}</section>
-      {left.length > 0 && <section className="card or-pad"><h2>Before the first email</h2><ul className="or-setup">{setup.map(([done, label, path]) => <li key={label} className={done ? 'done' : ''}><i>{done && <Check size={13}/>}</i>{done ? <span>{label}</span> : <button className="text-link" onClick={() => navigate(path)}>{label}</button>}</li>)}</ul></section>}
     </div></div></>;
 }
 
 type OutboxTab = 'pending' | 'approved' | 'sent' | 'stopped';
 export function OutboxPage() {
-  const s = useOutreach(), {data, navigate} = useApp(), act = useAct(), approver = canApprove(data.user.role), editable = canEdit(data.user.role);
+  const s = useOutreach(), {data, navigate, toast} = useApp(), act = useAct(), approver = canApprove(data.user.role), editable = canEdit(data.user.role);
   const [tab, setTab] = useState<OutboxTab>('pending'), [selected, setSelected] = useState(''), [editing, setEditing] = useState(false), [subject, setSubject] = useState(''), [body, setBody] = useState('');
   const inTab = (o: OutboxItem, t: OutboxTab) => t === 'stopped' ? ['rejected', 'cancelled'].includes(o.status) : t === 'pending' ? forReview(o) : t === 'approved' ? ['approved', 'sending'].includes(o.status) : o.status === t;
   const items = s.outbox.filter(o => inTab(o, tab)), item = items.find(o => o.id === selected) || items[0], problems = item?.status === 'pending' ? draftProblems(s, item) : [], failed = item?.status === 'failed';
   const count = (t: OutboxTab) => s.outbox.filter(o => inTab(o, t)).length;
+  // Several at once: only emails that pass every check can be ticked, and the texts are fixed when the question is asked.
+  const [picked, setPicked] = useState<string[]>([]), [asking, setAsking] = useState<OutboxItem[] | null>(null), [approving, setApproving] = useState(false);
+  const many = tab === 'pending' && approver, ready = many ? items.filter(o => o.status === 'pending' && !draftProblems(s, o).length) : [], chosen = ready.filter(o => picked.includes(o.id)), all = ready.length > 0 && chosen.length === ready.length, unfit = many ? items.length - ready.length : 0;
+  async function approveAll(list: OutboxItem[]) {
+    setApproving(true);
+    let failure = '';
+    try { for (let i = 0; i < list.length; i += 50) await outreach.approve(list.slice(i, i + 50)); } catch (e) { failure = (e as Error).message; }
+    const now = readState().outbox.filter(o => list.some(x => x.id === o.id)), done = now.filter(o => ['approved', 'sending', 'sent'].includes(o.status)).length, left = now.filter(o => o.status === 'pending').length;
+    setApproving(false); setAsking(null); setPicked([]);
+    toast(failure || left ? `${plural(done, 'email')} approved. ${left} still to review.${failure ? ' ' + failure : ''}` : `${plural(done, 'email')} approved.`, Boolean(failure));
+  }
   useEffect(() => { setEditing(false); setSubject(item?.subject || ''); setBody(item?.body || ''); }, [item?.id]);
   const footer = (o: OutboxItem) => '\n\n' + signature(s.offer);
   const optOut = (o: OutboxItem) => !o.conversation_id && s.rules.opt_out_line, missing = profileMissing(s.offer);
   const info = item && who(s, item.contact_id);
   return <><PageHead eyebrow="Work" title="Outbox" description={s.rules.mode === 'approval' ? 'Every email waits here until someone approves it.' : 'Autopilot is on. Emails that fail a check still wait here.'} actions={<>{approver && <Button onClick={() => act(outreach.saveRules({paused: !s.rules.paused}))}>{s.rules.paused ? <><Play size={15}/>Resume sending</> : <><Pause size={15}/>Pause sending</>}</Button>}</>}/>
     {s.rules.paused && <div className="notice notice-amber or-notice"><Pause size={17}/>Sending is paused. Approved emails wait until you resume.</div>}
-    <div className="card list-card"><div className="or-toolbar"><Pills label="Outbox view" value={tab} onChange={t => { setTab(t); setSelected(''); }} options={[['pending', 'To review', count('pending')], ['approved', 'Approved', count('approved')], ['sent', 'Sent', count('sent')], ['stopped', 'Stopped', count('stopped')]]}/></div>
-      {item && info ? <div className="or-desk"><ul className="or-list">{items.map(o => { const {contact, company} = who(s, o.contact_id); return <li key={o.id}><button aria-current={o.id === item.id ? 'true' : undefined} onClick={() => setSelected(o.id)}><strong>{contact?.name}</strong><small>{company?.name}</small><p>{o.subject}</p></button></li>; })}</ul>
+    <div className="card list-card"><div className="or-toolbar"><Pills label="Outbox view" value={tab} onChange={t => { setTab(t); setSelected(''); setPicked([]); }} options={[['pending', 'To review', count('pending')], ['approved', 'Approved', count('approved')], ['sent', 'Sent', count('sent')], ['stopped', 'Stopped', count('stopped')]]}/></div>
+      {many && ready.length > 0 && <div className="or-bulk"><label><input type="checkbox" checked={all} ref={box => { if (box) box.indeterminate = chosen.length > 0 && !all; }} onChange={() => setPicked(all ? [] : ready.map(o => o.id))}/>Select all {ready.length}</label><span>{chosen.length ? `${chosen.length} selected` : unfit ? `${plural(unfit, 'email needs', 'emails need')} a look first` : 'Or tick the ones you want'}</span><Button variant={chosen.length ? 'primary' : undefined} disabled={!chosen.length} onClick={() => setAsking(chosen)}><CheckCheck size={16}/>{chosen.length ? `Approve ${chosen.length}` : 'Approve selected'}</Button></div>}
+      {item && info ? <div className="or-desk"><ul className="or-list">{items.map(o => { const {contact, company} = who(s, o.contact_id); return <li key={o.id} className={many ? 'pick' : undefined}>{many && <input type="checkbox" aria-label={`Select the email to ${contact?.name}, ${company?.name}`} disabled={!ready.includes(o)} checked={chosen.includes(o)} onChange={e => setPicked(e.target.checked ? [...picked, o.id] : picked.filter(x => x !== o.id))}/>}<button aria-current={o.id === item.id ? 'true' : undefined} onClick={() => setSelected(o.id)}><strong>{contact?.name}</strong><small>{company?.name}</small><p>{o.subject}</p></button></li>; })}</ul>
         <article className="or-detail"><header><div><h2>{editing ? 'Edit email' : item.subject}</h2><p>To {info.contact?.name}, {info.contact?.title} · {info.contact?.email}</p></div><span className="badge badge-neutral">{item.conversation_id ? 'Reply' : 'Email ' + item.step}</span></header>
           {editing ? <><Field label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)}/></Field><Field label="Message"><textarea rows={11} value={body} onChange={e => setBody(e.target.value)}/></Field></> : <pre className="or-email">{item.body.trim()}{footer(item)}{optOut(item) && <small>{optOut(item)}</small>}</pre>}
           {!editing && ['pending', 'approved'].includes(item.status) && missing.length > 0 && <div className="notice notice-amber or-notice" role="status"><span>The signature has no {missing.join(', ')} yet. Complete it so readers see a real company. {editable && <button type="button" className="text-link" onClick={() => navigate('/outreach/offer')}>Open Your offer</button>}</span></div>}
@@ -59,7 +74,7 @@ export function OutboxPage() {
             : item.status === 'sending' ? <span className="muted">Being sent now.</span>
             : tab === 'approved' && approver ? <><Button onClick={() => act(outreach.unapprove(item.id), 'Moved back to review.')}>Move back to review</Button><span className="muted">{s.live && s.setup.length ? `Cannot go out yet. ${s.setup[0]}` : s.rules.paused ? 'Goes out when you resume sending.' : s.live ? item.conversation_id ? 'Goes out in the next few minutes.' : `Goes out between ${s.rules.start} and ${s.rules.end}, within your daily limit.` : 'Dana sends it next, within your daily limit.'}</span></> : null}{item.conversation_id && !editing && <Button variant="ghost" onClick={() => navigate('/outreach/replies?id=' + item.conversation_id)}>Open conversation</Button>}</footer></article></div>
         : <Empty title={tab === 'pending' ? 'Nothing to review' : 'Nothing here'} description={tab === 'pending' ? 'New emails appear here when you start a campaign or answer a reply.' : 'Emails move here as you review them.'}/>}
-    </div></>;
+    </div>{asking && <Modal title={`Approve ${plural(asking.length, 'email')}?`} description="They go to real companies, exactly as written." onClose={() => { if (!approving) setAsking(null); }}><div className="modal-body"><p>{s.rules.paused ? 'Sending is paused, so they wait until you resume.' : s.live && s.setup.length ? 'They wait until sending is set up, then go out on their own.' : `ShivAi sends up to ${s.rules.daily_limit} a day between ${s.rules.start} and ${s.rules.end}${asking.length > s.rules.daily_limit ? `, so this takes about ${Math.ceil(asking.length / s.rules.daily_limit)} ${s.rules.weekdays_only ? 'working days' : 'days'}` : ''}.`} You can move an email back to review until it is sent.</p>{asking.some(o => o.conversation_id) && <p>{plural(asking.filter(o => o.conversation_id).length, 'of them is an answer', 'of them are answers')} to someone who wrote to you. Those do not wait for sending hours.</p>}</div><div className="modal-footer"><Button disabled={approving} onClick={() => setAsking(null)}>Cancel</Button><Button variant="primary" busy={approving} disabled={approving} onClick={() => approveAll(asking)}>Approve {asking.length}</Button></div></Modal>}</>;
 }
 
 export function RepliesPage() {

@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {CalendarDays, Database, Linkedin, Mail, MessageCircle, Phone, Plus, Search, Sparkles, X} from 'lucide-react';
 import {Button, Field, Modal, PageHead, Select, canEdit, useApp} from '../components';
 import MailConnections from '../MailConnections';
+import {useGuide} from './Guide';
 import {AssistantDialog} from './Assistant';
 import {INTEGRATIONS, INTEGRATION_GROUPS, Integration, IntegrationGroup, SOURCES, leftAt} from './catalog';
 import {IntegrationDialog} from './IntegrationDialog';
@@ -35,11 +36,11 @@ export function OutreachIntegrations() {
 }
 export function OfferPage() {
   const [asking, setAsking] = useState(false);
-  const s = useOutreach(), {data} = useApp(), act = useAct(), editable = canEdit(data.user.role), [saving, setSaving] = useState(false), [form, setForm] = useState(s.offer), dirty = JSON.stringify(form) !== JSON.stringify(s.offer);
+  const s = useOutreach(), {data, navigate} = useApp(), act = useAct(), editable = canEdit(data.user.role), [saving, setSaving] = useState(false), [form, setForm] = useState(s.offer), dirty = JSON.stringify(form) !== JSON.stringify(s.offer);
   const text = (key: keyof typeof form, label: string, help?: string, rows = 0, placeholder?: string) => <Field label={label} help={help}>{rows ? <textarea rows={rows} disabled={!editable} value={form[key] || ''} onChange={e => setForm({...form, [key]: e.target.value})}/> : <input disabled={!editable} placeholder={placeholder} value={form[key] || ''} onChange={e => setForm({...form, [key]: e.target.value})}/>}</Field>;
   return <><PageHead eyebrow="Setup" title="Your offer" description="Everything ShivAi writes comes from here: what you sell, who buys it and what you offer first." actions={s.live && s.brain && editable ? <Button onClick={() => setAsking(true)}><Sparkles size={15}/>Fill in with ShivAi</Button> : undefined}/>
     {asking && <AssistantDialog onClose={() => { setAsking(false); setForm(readState().offer); }}/>}
-    <form onSubmit={async e => { e.preventDefault(); setSaving(true); if (await act(outreach.saveOffer(form), 'Your offer is saved.')) setForm(readState().offer); setSaving(false); }}><div className="or-split even"><section className="card or-pad"><h2>What you sell</h2>{text('product', 'Product or service')}{text('description', 'In one or two sentences', undefined, 3)}{text('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 4)}{text('entry', 'What you offer in the first email', 'Something free and useful, not a sales call. It completes “Would you like …?”', 2)}</section>
+    <form onSubmit={async e => { e.preventDefault(); setSaving(true); if (await act(outreach.saveOffer(form), 'Your offer is saved.')) return navigate('/outreach'); setSaving(false); }}><div className="or-split even"><section className="card or-pad"><h2>What you sell</h2>{text('product', 'Product or service')}{text('description', 'In one or two sentences', undefined, 3)}{text('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 4)}{text('entry', 'What you offer in the first email', 'Something free and useful, not a sales call. It completes “Would you like …?”', 2)}</section>
       <div><section className="card or-pad"><h2>Who buys it</h2>{text('industries', 'Industries')}{text('cities', 'Cities')}{text('titles', 'Job titles that decide')}{text('company_size', 'Company size')}</section>
       </div></div>
       <div className="or-split even"><section className="card or-pad"><h2>Who it comes from</h2><p className="or-lede">Your real company details. Readers check them before they answer.</p><div className="form-grid">{text('sender_name', 'Sender name', undefined, 0, data.user.name)}{text('sender_title', 'Job title')}{text('company', 'Company name')}{text('website', 'Website')}{text('phone', 'Phone')}{text('email', 'Company email')}</div>{text('address', 'Business address', 'Office, building, street, city and country. Many countries require it in sales emails.', 2)}{text('registration', 'Licence or registration number', 'Optional. Shows that the company is registered.')}</section>
@@ -49,9 +50,9 @@ export function OfferPage() {
 
 const TIME_ZONES: string[] = (Intl as unknown as {supportedValuesOf?: (key: string) => string[]}).supportedValuesOf?.('timeZone') || ['Asia/Dubai', 'Europe/London', 'America/New_York'];
 export function RulesPage() {
-  const s = useOutreach(), {data} = useApp(), act = useAct(), admin = data.user.role === 'administrator', [entry, setEntry] = useState(''), [confirming, setConfirming] = useState(false), rules = s.rules;
+  const s = useOutreach(), {data, navigate} = useApp(), {next} = useGuide(), act = useAct(), admin = data.user.role === 'administrator', [entry, setEntry] = useState(''), [confirming, setConfirming] = useState(false), rules = s.rules;
   const [draft, setDraft] = useState({daily_limit: rules.daily_limit, start: rules.start, end: rules.end, weekdays_only: rules.weekdays_only, opt_out_line: rules.opt_out_line, timezone: rules.timezone, mailbox_id: rules.mailbox_id}), [error, setError] = useState('');
-  function save(e: React.FormEvent) { e.preventDefault(); if (draft.start >= draft.end) return setError('The end time must be after the start time.'); if (!draft.opt_out_line.trim()) return setError('Keep an opt-out line so people can ask you to stop.'); setError(''); void act(outreach.saveRules(draft), 'Sending rules saved.'); }
+  async function save(e: React.FormEvent) { e.preventDefault(); if (draft.start >= draft.end) return setError('The end time must be after the start time.'); if (!draft.opt_out_line.trim()) return setError('Keep an opt-out line so people can ask you to stop.'); setError(''); const guided = next?.key === 'mailbox' && draft.mailbox_id; if (await act(outreach.saveRules(draft), 'Sending rules saved.') && guided) navigate('/outreach'); }
   async function block(e: React.FormEvent) { e.preventDefault(); if (await act(outreach.block(entry), 'Added. Nothing more goes to them.')) setEntry(''); }
   const zones = [...new Set([rules.timezone, ...TIME_ZONES])], mailboxes = data.mailboxes;
   return <><PageHead eyebrow="Setup" title="Sending rules" description="When emails and calls may go out, and who must never be contacted."/>

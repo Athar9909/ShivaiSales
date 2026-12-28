@@ -4,6 +4,7 @@ import {Empty, Button, useApp} from '../components';
 import {CampaignsPage, FindPage, ProspectsPage} from './PipelinePages';
 import {OfferPage, OutreachIntegrations, RulesPage} from './SetupPages';
 import {CallsPage, LeadsPage, OutboxPage, OutreachToday, RepliesPage} from './WorkPages';
+import {useGuide} from './Guide';
 import {finders, nextSetup, useConnection} from './live';
 import {useExampleTeam} from './pipeline';
 import {openOutreach, outreach, useOutreach} from './store';
@@ -34,10 +35,11 @@ function Workspace({workspace, live, stale}: {workspace: string; live: boolean; 
   openOutreach(workspace, live);
   const s = useOutreach(), finder = finders(s).join(', ').replace(/, ([^,]+)$/, ' and $1');
   useExampleTeam(!live);
+  const {next} = useGuide(), here = route.split('?')[0], setup = next || nextSetup(s, data.mailboxes.length);
   const Page = PAGES[outreachPage(route)];
   return <div className="outreach">{EXAMPLE && !live
     ? <div className="or-preview"><FlaskConical size={16}/><span><strong>Preview with example data.</strong> The team is simulated and sped up, with invented companies. Nothing is really searched, sent or called.</span><button onClick={() => { outreach.reset(); toast('Example data restored.'); }}>Start over</button></div>
     : stale ? <div className="or-preview" role="status"><CloudOff size={16}/><span><strong>Connection lost.</strong> This page may be out of date. It catches up by itself when ShivAi can be reached.</span></div>
-    : <div className="or-preview live"><Sparkles size={16}/><span><strong>{finder ? `Live research with ${finder}.` : 'Your own workspace.'}</strong> {s.setup.length ? 'Emails can go out once sending is set up.' : s.rules.mode === 'autopilot' ? 'Autopilot sends emails that pass every check.' : 'Emails go out only after someone approves them.'}</span>{s.setup.length > 0 && <button onClick={() => navigate(nextSetup(s, data.mailboxes.length)!.path)}>Finish setup</button>}</div>}
+    : <div className="or-preview live"><Sparkles size={16}/><span><strong>{finder ? `Live research with ${finder}.` : 'Your own workspace.'}</strong> {next ? `Next step: ${next.title[0].toLowerCase() + next.title.slice(1)}.` : s.setup.length ? 'Emails can go out once sending is set up.' : s.rules.mode === 'autopilot' ? 'Autopilot sends emails that pass every check.' : 'Emails go out only after someone approves them.'}</span>{setup && here !== '/outreach' && here !== setup.path && !(next?.wait) && <button onClick={() => navigate(setup.path)}>Continue setup</button>}</div>}
     {Page ? <Page/> : <div className="card"><Empty title="This page does not exist" action={<Button onClick={() => navigate('/outreach')}>Go to Today</Button>}/></div>}</div>;
 }
