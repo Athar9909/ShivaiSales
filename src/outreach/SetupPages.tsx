@@ -8,8 +8,8 @@ import {INTEGRATIONS, INTEGRATION_GROUPS, Integration, IntegrationGroup, SOURCES
 import {IntegrationDialog} from './IntegrationDialog';
 import {profileMissing, signature} from './signature';
 import {canSearch, planSource, providerOf, writerOf} from './live';
-import {outreach, readState, useOutreach} from './store';
-import {useAct} from './ui';
+import {outreach, readState, unsent, useOutreach} from './store';
+import {plural, useAct} from './ui';
 import type {AiProvider, SourceChoice} from './types';
 
 const ICONS: Record<IntegrationGroup, typeof Mail> = {'Find companies': Search, 'Emails and contacts': Database, LinkedIn: Linkedin, 'Email delivery': Mail, 'Calls and messages': Phone, Meetings: CalendarDays};
@@ -35,12 +35,16 @@ export function OutreachIntegrations() {
     {!admin && <p className="muted">Only an administrator can connect accounts.</p>}{open && <IntegrationDialog item={open} onClose={() => setOpen(null)}/>}</>;
 }
 export function OfferPage() {
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(false), [choosing, setChoosing] = useState(false);
   const s = useOutreach(), {data, navigate} = useApp(), act = useAct(), editable = canEdit(data.user.role), [saving, setSaving] = useState(false), [form, setForm] = useState(s.offer), dirty = JSON.stringify(form) !== JSON.stringify(s.offer);
+  // Emails that wait are signed when they go out, so a new signature is a question about them too.
+  const waiting = s.outbox.filter(unsent), approved = waiting.filter(o => o.status === 'approved').length, asks = waiting.length > 0 && signature(form) !== signature(s.offer) && Boolean(s.offer.sender_name && s.offer.company && s.offer.address);
+  async function save(keep: boolean) { setSaving(true); if (await act(outreach.saveOffer(form, keep), 'Your offer is saved.')) return navigate('/outreach'); setSaving(false); setChoosing(false); }
   const text = (key: keyof typeof form, label: string, help?: string, rows = 0, placeholder?: string) => <Field label={label} help={help}>{rows ? <textarea rows={rows} disabled={!editable} value={form[key] || ''} onChange={e => setForm({...form, [key]: e.target.value})}/> : <input disabled={!editable} placeholder={placeholder} value={form[key] || ''} onChange={e => setForm({...form, [key]: e.target.value})}/>}</Field>;
   return <><PageHead eyebrow="Setup" title="Your offer" description="Everything ShivAi writes comes from here: what you sell, who buys it and what you offer first." actions={s.live && s.brain && editable ? <Button onClick={() => setAsking(true)}><Sparkles size={15}/>Fill in with ShivAi</Button> : undefined}/>
     {asking && <AssistantDialog onClose={() => { setAsking(false); setForm(readState().offer); }}/>}
-    <form onSubmit={async e => { e.preventDefault(); setSaving(true); if (await act(outreach.saveOffer(form), 'Your offer is saved.')) return navigate('/outreach'); setSaving(false); }}><div className="or-split even"><section className="card or-pad"><h2>What you sell</h2>{text('product', 'Product or service')}{text('description', 'In one or two sentences', undefined, 3)}{text('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 4)}{text('entry', 'What you offer in the first email', 'Something free and useful, not a sales call. It completes “Would you like …?”', 2)}</section>
+    {choosing && <Modal title="Which emails get the new signature?" description={`${plural(waiting.length, 'email waits', 'emails wait')} in the Outbox: ${waiting.length - approved} to review, ${approved} approved.`} onClose={() => { if (!saving) setChoosing(false); }}><div className="modal-body"><pre className="or-email or-signature" aria-label="New signature">{signature(form)}</pre><p className="muted">Approved emails stay approved. Emails already sent do not change.</p></div><div className="modal-footer"><Button disabled={saving} onClick={() => save(true)}>Only new emails</Button><Button variant="primary" busy={saving} disabled={saving} onClick={() => save(false)}>Waiting and new emails</Button></div></Modal>}
+    <form onSubmit={e => { e.preventDefault(); if (asks) setChoosing(true); else void save(false); }}><div className="or-split even"><section className="card or-pad"><h2>What you sell</h2>{text('product', 'Product or service')}{text('description', 'In one or two sentences', undefined, 3)}{text('benefits', 'Why customers choose you', 'One per line. Only claims you can prove.', 4)}{text('entry', 'What you offer in the first email', 'Something free and useful, not a sales call. It completes “Would you like …?”', 2)}</section>
       <div><section className="card or-pad"><h2>Who buys it</h2>{text('industries', 'Industries')}{text('cities', 'Cities')}{text('titles', 'Job titles that decide')}{text('company_size', 'Company size')}</section>
       </div></div>
       <div className="or-split even"><section className="card or-pad"><h2>Who it comes from</h2><p className="or-lede">Your real company details. Readers check them before they answer.</p><div className="form-grid">{text('sender_name', 'Sender name', undefined, 0, data.user.name)}{text('sender_title', 'Job title')}{text('company', 'Company name')}{text('website', 'Website')}{text('phone', 'Phone')}{text('email', 'Company email')}</div>{text('address', 'Business address', 'Office, building, street, city and country. Many countries require it in sales emails.', 2)}{text('registration', 'Licence or registration number', 'Optional. Shows that the company is registered.')}</section>

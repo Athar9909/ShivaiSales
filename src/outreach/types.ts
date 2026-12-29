@@ -16,7 +16,7 @@ export type Campaign = {id: string; name: string; status: 'active' | 'paused'; s
 
 /** `failed`: the mail service never confirmed the delivery, so a person has to look in the Sent folder. */
 export type OutboxStatus = 'pending' | 'approved' | 'sending' | 'sent' | 'failed' | 'rejected' | 'cancelled';
-export type OutboxItem = {id: string; contact_id: string; campaign_id: string | null; conversation_id: string | null; step: number; subject: string; body: string; status: OutboxStatus; reason: string; at: string; sent_at?: string | null};
+export type OutboxItem = {id: string; contact_id: string; campaign_id: string | null; conversation_id: string | null; step: number; subject: string; body: string; status: OutboxStatus; reason: string; at: string; /** The day it counts towards the limit, where the workspace is. */ sent_day?: string | null; /** Set when it keeps an earlier signature. */ sign?: Partial<Offer> | null; sent_at?: string | null};
 
 export type Intent = 'interested' | 'question' | 'objection' | 'not_now' | 'opt_out';
 export type Message = {from: 'us' | 'them'; body: string; at: string};

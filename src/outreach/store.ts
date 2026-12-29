@@ -1,3 +1,4 @@
+import {signature} from './signature';
 import {useSyncExternalStore} from 'react';
 import {ApiError, api} from '../api';
 import {FOUND_NAMES, FOUND_PEOPLE, SIGNAL_VALUES, sampleState} from './sample';
@@ -95,6 +96,7 @@ export const canEmail = (s: OutreachState, contact: Contact) => ['verified', 'pu
 /** Calls go to people with a number, and by default only to those who already answered us. */
 export const canCall = (s: OutreachState, contact: Contact) => Boolean(contact.phone) && !isBlocked(s, contact) && (!s.rules.calls_after_reply_only || ['replied', 'lead'].includes(contact.stage));
 
+export const unsent = (o: OutboxItem) => o.status === 'pending' || o.status === 'approved';
 /** Why this email must not go out yet. Empty when it can be approved. */
 export function draftProblems(s: OutreachState, item: Pick<OutboxItem, 'contact_id' | 'subject' | 'body'>): string[] {
   const contact = contactOf(s, item.contact_id), text = item.subject + '\n' + item.body, problems: string[] = [];
@@ -188,6 +190,10 @@ export const outreach = {
   editDraft(key: string, subject: string, body: string) { return run(s => ({...s, outbox: patch(s.outbox, key, {subject, body, status: 'pending'})}), '/outbox/' + key, {subject, body}, {method: 'PUT'}); },
   reject(key: string) { return run(s => ({...s, outbox: patch(s.outbox, key, {status: 'rejected', reason: 'Rejected in review', at: now()})}), `/outbox/${key}/reject`); },
   unapprove(key: string) { return run(s => ({...s, outbox: patch(s.outbox, key, {status: 'pending'})}), `/outbox/${key}/unapprove`); },
+  /** Several approved emails at once. Those already on their way stay as they are. */
+  unapproveMany(keys: string[]) { return run(s => ({...s, outbox: s.outbox.map(o => keys.includes(o.id) && o.status === 'approved' ? {...o, status: 'pending' as const} : o)}), '/outbox/unapprove', {ids: keys}); },
+  /** Emails that kept an earlier signature take the current one. */
+  renewSignature() { return run(s => ({...s, outbox: s.outbox.map(o => o.sign ? {...o, sign: null} : o)}), '/outbox/signature', {}); },
   /** A person looked in the Sent folder after a delivery that was never confirmed. */
   resolveDelivery(key: string, wasSent: boolean) { return run(s => ({...s, outbox: patch(s.outbox, key, {status: wasSent ? 'sent' : 'pending', reason: ''})}), `/outbox/${key}/resolve`, {sent: wasSent}); },
   readConversation(key: string) { return state.conversations.find(c => c.id === key)?.unread ? run(s => ({...s, conversations: patch(s.conversations, key, {unread: false})}), `/conversations/${key}/read`, {}, {instant: true}) : Promise.resolve(); },
@@ -240,7 +246,10 @@ export const outreach = {
   removeKnowledge(id: string) { return command('/knowledge/' + id, undefined, 'DELETE'); },
   startTeam() { return run(s => ({...s, automation: {...s.automation, on: true}}), '/team/start'); },
   setAutomation(change: Partial<Pick<Automation, 'on' | 'daily_target' | 'min_score'>>) { return run(s => ({...s, automation: {...s.automation, ...change}}), '/automation', change, {method: 'PUT', instant: true}); },
-  saveOffer(offer: Offer) { return run(s => ({...s, offer}), '/offer', offer, {method: 'PUT'}); },
+  /** `keep`: emails that wait keep the signature they have now; otherwise a new one goes on all of them. */
+  saveOffer(offer: Offer, keep = false) {
+    return run(s => ({...s, offer, outbox: signature(offer) === signature(s.offer) ? s.outbox : s.outbox.map(o => !unsent(o) ? o : {...o, sign: keep ? o.sign || s.offer : null})}), '/offer', keep ? {...offer, keep_signature: true} : offer, {method: 'PUT'});
+  },
   saveRules(change: Partial<SendingRules>) { return run(s => ({...s, rules: {...s.rules, ...change}}), '/rules', change, {method: 'PUT', instant: true}); },
   /** Adds an address or a domain and stops everything already planned for it. */
   block(entry: string) {

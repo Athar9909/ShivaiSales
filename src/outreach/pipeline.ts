@@ -3,7 +3,7 @@ import {FIRST_NAMES, LAST_NAMES, NAME_ENDINGS, NAME_WORDS, SIGNAL_VALUES, TITLES
 import {SIGNALS} from './catalog';
 import {companyOf, contactOf, count, doneToday, draftProblems, firstEmail, firstName, isBlocked, label, list, log, newId, now, patch, planCallIn, readState, saveDraft, skip, update, useOutreach, waitingAt} from './store';
 export {doneToday};
-import type {AgentKey, Company, Contact, Conversation, Job, OutreachState} from './types';
+import type {AgentKey, Company, Contact, Conversation, Job, OutboxItem, OutreachState} from './types';
 
 // The outreach team. Each employee takes the oldest item waiting for them, finishes it and passes it on.
 // In a real workspace the team works on the server and this file only shows what it is doing. With the example data it is
@@ -113,15 +113,38 @@ export function useExampleTeam(on: boolean) {
   useEffect(() => { if (!on) return; tick(); const timer = setInterval(tick, 400); return () => clearInterval(timer); }, [on]);
 }
 
-/** What the team on the server is doing right now. Sana and Kabir follow fixed rules, so their part is done at once. */
+/**
+ * Where the approved emails stand, by the same rules as the server (sending.ts there). Each email takes a second and the next
+ * one follows about 2 minutes later, so Dana counts as working for as long as they keep going out.
+ */
+export type Sending = {state: 'idle' | 'sending' | 'later' | 'limit' | 'paused' | 'refused'; next?: OutboxItem; line: number; sent: number; reason: string};
+export function sendingOf(s: OutreachState, time = Date.now()): Sending {
+  const {rules} = s, held = new Set(s.campaigns.filter(c => c.status === 'paused').map(c => c.id)), ready = s.outbox.filter(o => o.status === 'approved' && !(o.step >= 1 && o.campaign_id && held.has(o.campaign_id))).sort((a, b) => a.at.localeCompare(b.at));
+  const part = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: rules.timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23'}).formatToParts(time).map(p => [p.type, p.value]));
+  const day = `${part.year}-${part.month}-${part.day}`, clock = `${part.hour}:${part.minute}`, sent = s.outbox.filter(o => o.sent_day === day && o.step >= 1).length, reply = ready.find(o => o.step < 1);
+  const of = (state: Sending['state'], next?: OutboxItem, reason = ''): Sending => ({state, next, line: ready.length, sent, reason});
+  if (!ready.length || s.setup.length) return of('idle');
+  if (rules.paused) return of('paused');
+  // The mailbox refused the newest attempt: the email went back in line with the reason.
+  const last = s.outbox.reduce((at, o) => o.status === 'sent' && (o.sent_at || o.at) > at ? o.sent_at || o.at : at, ''), refused = ready.filter(o => o.reason && o.at > last).at(-1);
+  if (refused) return of('refused', refused, refused.reason);
+  if (reply) return of('sending', reply);
+  if (sent >= rules.daily_limit) return of('limit');
+  return clock >= rules.start && clock < rules.end && !(rules.weekdays_only && /Sat|Sun/.test(part.weekday)) ? of('sending', ready[0]) : of('later');
+}
+
+/** What the team on the server is doing right now. Sana and Kabir decide in a moment, so what someone just did stays up for a while. */
+const RECENT = 30_000;
 const STAGE_OF: Record<Job['kind'], AgentKey> = {find: 'find', write: 'write', read: 'follow'};
 function serverWork(s: OutreachState): Work {
   const now: Work = {};
   for (const job of s.research.jobs) now[STAGE_OF[job.kind]] ||= {id: job.id, text: job.text, started: job.started};
   // Rayan searches several places side by side, so each search gets its own line.
   if (now.find) now.find.text = s.research.jobs.filter(job => job.kind === 'find').map(job => job.text).join('\n');
-  const mail = s.outbox.find(o => o.status === 'sending');
+  const mail = s.outbox.find(o => o.status === 'sending'), sending = sendingOf(s);
   if (mail) now.follow = {id: mail.id, text: `Sending the approved email to ${label(s, mail.contact_id)}`, started: Date.parse(mail.at)};
+  else if (!now.follow && sending.state === 'sending') now.follow = {id: sending.next!.id, text: `Sending your approved emails, one about every 2 minutes. Next: ${label(s, sending.next!.contact_id)}`, started: Date.parse(sending.next!.at)};
+  for (const {key, name} of AGENTS) if (!now[key]) { const did = s.activity.find(a => a.text.startsWith(name + ' ') && Math.abs(Date.now() - Date.parse(a.at)) < RECENT); if (did) now[key] = {id: did.id, text: did.text, started: Date.parse(did.at)}; }
   return now;
 }
 export function useWork(): Work {

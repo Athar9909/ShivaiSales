@@ -4,7 +4,7 @@ import {ago} from '../api';
 import {Button, Field, Modal, canEdit, useApp} from '../components';
 import {AssistantDialog} from './Assistant';
 import {finders, nextSetup, ranDry, writerOf} from './live';
-import {AGENTS, doneToday, queued, useWork} from './pipeline';
+import {AGENTS, doneToday, queued, sendingOf, useWork} from './pipeline';
 import {forReview, outreach, useOutreach} from './store';
 import {plural, useAct} from './ui';
 import type {AgentKey} from './types';
@@ -17,19 +17,19 @@ export default function TeamBoard() {
   const s = useOutreach(), work = useWork(), {navigate, data} = useApp(), act = useAct(), editable = canEdit(data.user.role), [planning, setPlanning] = useState<'' | 'plan' | 'start'>(''), [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const {on, daily_target} = s.automation, done = doneToday(s), problem = s.research.problem, unused = s.live && !on && !s.research.started, pending = s.outbox.filter(forReview).length, writer = writerOf(s), places = finders(s), names = [...new Set([...places, ...(writer ? [writer.name] : [])])], busy = AGENTS.filter(a => work[a.key]).length;
-  const stateOf = (i: number): keyof typeof STATE => work[AGENTS[i].key] ? 'working' : s.live && i === 4 && s.setup.length || s.live && (i === 0 && !places.length || i === 3 && !writer) ? 'off' : problem && (i === 0 || i === 3) ? 'stopped' : s.live && i === 4 ? 'available' : !on ? 'paused' : i > 0 && i < 4 && AGENTS.slice(0, i).some(a => work[a.key]) ? 'waiting' : 'available';
-  const setup = nextSetup(s, data.mailboxes.length);
+  const stateOf = (i: number): keyof typeof STATE => work[AGENTS[i].key] ? 'working' : s.live && i === 4 && s.setup.length || s.live && (i === 0 && !places.length || i === 3 && !writer) ? 'off' : problem && (i === 0 || i === 3) || mail?.state === 'refused' && i === 4 ? 'stopped' : s.live && i === 4 ? 'available' : !on ? 'paused' : i > 0 && i < 4 && AGENTS.slice(0, i).some(a => work[a.key]) ? 'waiting' : 'available';
+  const setup = nextSetup(s, data.mailboxes.length), mail = s.live ? sendingOf(s, now) : null;
   function text(i: number) {
     const agent = AGENTS[i], state = stateOf(i);
     if (state === 'paused') return unused ? 'Starts when you start the team.' : 'The team is paused.';
     if (state === 'working') return work[agent.key]!.text;
-    if (state === 'stopped') return 'Stopped. See the message above.';
+    if (state === 'stopped') return i === 4 ? `Emails are not going out. ${mail!.reason}` : 'Stopped. See the message above.';
     if (state === 'off') return i === 4 ? `Cannot send yet. ${setup!.text}` : 'No AI service is set up on this server yet.';
     if (s.live && agent.key === 'find' && done.find < daily_target && ranDry(s)) return 'No new companies in these places today. Add industries or cities in the daily plan.';
     if (agent.key === 'find') return done.find >= daily_target ? `Today’s ${plural(daily_target, 'company', 'companies')} found. Starts again tomorrow.` : 'Add industries and cities in Your offer to start.';
     if (agent.key === 'follow' && s.rules.paused) return 'Sending is paused in the Outbox.';
-    if (agent.key === 'follow' && done.sent >= s.rules.daily_limit) return `Today’s limit of ${plural(s.rules.daily_limit, 'email')} is reached.`;
-    if (s.live && agent.key === 'follow' && queued(s, 'follow')) return `${plural(queued(s, 'follow'), 'approved email')} waiting. Sends ${s.rules.weekdays_only ? 'on weekdays ' : ''}from ${s.rules.start} to ${s.rules.end}.`;
+    if (agent.key === 'follow' && (mail ? mail.state === 'limit' : done.sent >= s.rules.daily_limit)) return `Today’s limit of ${plural(s.rules.daily_limit, 'email')} is reached.`;
+    if (s.live && agent.key === 'follow' && queued(s, 'follow')) return `${plural(queued(s, 'follow'), 'approved email')} waiting. Sends ${s.rules.weekdays_only ? 'on weekdays ' : ''}from ${s.rules.start} to ${s.rules.end}, ${s.rules.timezone.split('/').pop()!.replace(/_/g, ' ')} time.`;
     return agent.idle;
   }
   const card = (i: number, position: number) => { const agent = AGENTS[i], state = stateOf(i), name = agent.key === 'find' && state === 'available' && done.find >= daily_target ? 'Done today' : STATE[state], line = queued(s, agent.key), working = state === 'working';
@@ -37,7 +37,7 @@ export default function TeamBoard() {
       <div className="reference-stage-label"><span>0{position} - {agent.stage}<em className="mobile-stage-name"> - {agent.name}</em></span><b className="mobile-stage-status">{name}</b>{working ? <span className="stage-live-dot" aria-hidden/> : state === 'waiting' ? <Clock size={15}/> : state === 'paused' || state === 'stopped' || state === 'off' ? <Pause size={15}/> : <CheckCheck size={15}/>}</div>
       <div className="reference-stage-person"><span>{agent.name[0]}</span><div><strong>{agent.name}{working ? ' - Live now' : ''}</strong><small>{agent.title}</small></div></div>
       <p>{text(i)}</p>
-      {working && <div className="stage-progress">{agent.key === 'find' && <div className="stage-progress-bar"><i style={{width: Math.max(3, done.find / daily_target * 100) + '%'}}/></div>}<span>{agent.key === 'find' ? `${done.find} of ${daily_target} companies today` : line > 1 ? `${line - 1} more in line` : 'Last one in line'}</span></div>}
+      {working && <div className="stage-progress">{(agent.key === 'find' || agent.key === 'follow' && mail?.state === 'sending') && <div className="stage-progress-bar"><i style={{width: Math.min(100, Math.max(3, (agent.key === 'find' ? done.find / daily_target : mail!.sent / s.rules.daily_limit) * 100)) + '%'}}/></div>}<span>{agent.key === 'find' ? `${done.find} of ${daily_target} companies today` : agent.key === 'follow' && mail?.state === 'sending' ? `${mail.sent} of ${s.rules.daily_limit} sent today, ${mail.line} in line` : s.live && !line ? 'Just now' : line > 1 ? `${line - 1} more in line` : 'Last one in line'}</span></div>}
       <div className="reference-stage-footer"><span>{done[agent.key]} {DONE[agent.key]}</span><b>{name}</b></div></button></div>; };
   const auto = s.rules.mode === 'autopilot', review = pending ? `${pending} to check` : 'All clear';
   return <section className="reference-operations card or-team" aria-label="Your AI outreach team">

@@ -1,9 +1,9 @@
 import React, {useEffect, useState} from 'react';
-import {ArrowRight, Building2, Check, CheckCheck, ListChecks, Mail, MessageSquare, Pause, Pencil, Phone, Play, Search, Sparkles, Users, X} from 'lucide-react';
+import {ArrowRight, Building2, Check, CheckCheck, ListChecks, Mail, MessageSquare, Pause, Pencil, Phone, Play, Search, Sparkles, Undo2, Users, X} from 'lucide-react';
 import {date} from '../api';
 import {Button, Empty, Field, Modal, PageHead, Select, canApprove, canEdit, useApp} from '../components';
 import {INTENT, LEAD_STAGE, OUTCOME} from './catalog';
-import {canCall, companyOf, contactOf, draftProblems, firstName, forReview, outreach, readState, useOutreach} from './store';
+import {canCall, companyOf, contactOf, draftProblems, firstName, forReview, outreach, readState, unsent, useOutreach} from './store';
 import TeamBoard from './TeamBoard';
 import {Pills, Tag, plural, useAct, when} from './ui';
 import {Guide, useGuide} from './Guide';
@@ -43,7 +43,7 @@ export function OutboxPage() {
   const count = (t: OutboxTab) => s.outbox.filter(o => inTab(o, t)).length;
   // Several at once: only emails that pass every check can be ticked, and the texts are fixed when the question is asked.
   const [picked, setPicked] = useState<string[]>([]), [asking, setAsking] = useState<OutboxItem[] | null>(null), [approving, setApproving] = useState(false);
-  const many = tab === 'pending' && approver, ready = many ? items.filter(o => o.status === 'pending' && !draftProblems(s, o).length) : [], chosen = ready.filter(o => picked.includes(o.id)), all = ready.length > 0 && chosen.length === ready.length, unfit = many ? items.length - ready.length : 0;
+  const back = tab === 'approved', many = (tab === 'pending' || back) && approver, ready = many ? items.filter(o => back ? o.status === 'approved' : o.status === 'pending' && !draftProblems(s, o).length) : [], chosen = ready.filter(o => picked.includes(o.id)), all = ready.length > 0 && chosen.length === ready.length, unfit = many && !back ? items.length - ready.length : 0;
   async function approveAll(list: OutboxItem[]) {
     setApproving(true);
     let failure = '';
@@ -52,18 +52,27 @@ export function OutboxPage() {
     setApproving(false); setAsking(null); setPicked([]);
     toast(failure || left ? `${plural(done, 'email')} approved. ${left} still to review.${failure ? ' ' + failure : ''}` : `${plural(done, 'email')} approved.`, Boolean(failure));
   }
+  async function moveBack(list: OutboxItem[]) {
+    setApproving(true);
+    if (await act(outreach.unapproveMany(list.map(o => o.id)))) {
+      const moved = readState().outbox.filter(o => o.status === 'pending' && list.some(x => x.id === o.id)).length, gone = list.length - moved;
+      toast(`${plural(moved, 'email')} moved back to review.${gone ? ` ${gone} had already gone out.` : ''}`); setPicked([]);
+    }
+    setApproving(false);
+  }
   useEffect(() => { setEditing(false); setSubject(item?.subject || ''); setBody(item?.body || ''); }, [item?.id]);
-  const footer = (o: OutboxItem) => '\n\n' + signature(s.offer);
-  const optOut = (o: OutboxItem) => !o.conversation_id && s.rules.opt_out_line, missing = profileMissing(s.offer);
+  const signer = {...s.offer, ...item?.sign}, footer = '\n\n' + signature(signer), older = s.outbox.filter(o => o.sign && unsent(o)).length;
+  const optOut = (o: OutboxItem) => !o.conversation_id && s.rules.opt_out_line, missing = profileMissing(signer);
   const info = item && who(s, item.contact_id);
   return <><PageHead eyebrow="Work" title="Outbox" description={s.rules.mode === 'approval' ? 'Every email waits here until someone approves it.' : 'Autopilot is on. Emails that fail a check still wait here.'} actions={<>{approver && <Button onClick={() => act(outreach.saveRules({paused: !s.rules.paused}))}>{s.rules.paused ? <><Play size={15}/>Resume sending</> : <><Pause size={15}/>Pause sending</>}</Button>}</>}/>
-    {s.rules.paused && <div className="notice notice-amber or-notice"><Pause size={17}/>Sending is paused. Approved emails wait until you resume.</div>}
+    {s.rules.paused && <div className="notice notice-amber or-notice"><Pause size={17}/><span>Sending is paused. Approved emails wait until you resume.</span>{approver && !back && count('approved') > 0 && <Button onClick={() => { setTab('approved'); setSelected(''); setPicked([]); }}>Change approved emails</Button>}</div>}
     <div className="card list-card"><div className="or-toolbar"><Pills label="Outbox view" value={tab} onChange={t => { setTab(t); setSelected(''); setPicked([]); }} options={[['pending', 'To review', count('pending')], ['approved', 'Approved', count('approved')], ['sent', 'Sent', count('sent')], ['stopped', 'Stopped', count('stopped')]]}/></div>
-      {many && ready.length > 0 && <div className="or-bulk"><label><input type="checkbox" checked={all} ref={box => { if (box) box.indeterminate = chosen.length > 0 && !all; }} onChange={() => setPicked(all ? [] : ready.map(o => o.id))}/>Select all {ready.length}</label><span>{chosen.length ? `${chosen.length} selected` : unfit ? `${plural(unfit, 'email needs', 'emails need')} a look first` : 'Or tick the ones you want'}</span><Button variant={chosen.length ? 'primary' : undefined} disabled={!chosen.length} onClick={() => setAsking(chosen)}><CheckCheck size={16}/>{chosen.length ? `Approve ${chosen.length}` : 'Approve selected'}</Button></div>}
+      {many && ready.length > 0 && <div className="or-bulk"><label><input type="checkbox" checked={all} ref={box => { if (box) box.indeterminate = chosen.length > 0 && !all; }} onChange={() => setPicked(all ? [] : ready.map(o => o.id))}/>Select all {ready.length}</label><span>{chosen.length ? `${chosen.length} selected` : unfit ? `${plural(unfit, 'email needs', 'emails need')} a look first` : 'Or tick the ones you want'}</span>{back ? <Button variant={chosen.length ? 'primary' : undefined} busy={approving} disabled={!chosen.length || approving} onClick={() => moveBack(chosen)}><Undo2 size={16}/>{chosen.length ? `Move ${chosen.length} back to review` : 'Move back to review'}</Button> : <Button variant={chosen.length ? 'primary' : undefined} disabled={!chosen.length} onClick={() => setAsking(chosen)}><CheckCheck size={16}/>{chosen.length ? `Approve ${chosen.length}` : 'Approve selected'}</Button>}</div>}
       {item && info ? <div className="or-desk"><ul className="or-list">{items.map(o => { const {contact, company} = who(s, o.contact_id); return <li key={o.id} className={many ? 'pick' : undefined}>{many && <input type="checkbox" aria-label={`Select the email to ${contact?.name}, ${company?.name}`} disabled={!ready.includes(o)} checked={chosen.includes(o)} onChange={e => setPicked(e.target.checked ? [...picked, o.id] : picked.filter(x => x !== o.id))}/>}<button aria-current={o.id === item.id ? 'true' : undefined} onClick={() => setSelected(o.id)}><strong>{contact?.name}</strong><small>{company?.name}</small><p>{o.subject}</p></button></li>; })}</ul>
         <article className="or-detail"><header><div><h2>{editing ? 'Edit email' : item.subject}</h2><p>To {info.contact?.name}, {info.contact?.title} · {info.contact?.email}</p></div><span className="badge badge-neutral">{item.conversation_id ? 'Reply' : 'Email ' + item.step}</span></header>
-          {editing ? <><Field label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)}/></Field><Field label="Message"><textarea rows={11} value={body} onChange={e => setBody(e.target.value)}/></Field></> : <pre className="or-email">{item.body.trim()}{footer(item)}{optOut(item) && <small>{optOut(item)}</small>}</pre>}
+          {editing ? <><Field label="Subject"><input value={subject} onChange={e => setSubject(e.target.value)}/></Field><Field label="Message"><textarea rows={11} value={body} onChange={e => setBody(e.target.value)}/></Field></> : <pre className="or-email">{item.body.trim()}{footer}{optOut(item) && <small>{optOut(item)}</small>}</pre>}
           {!editing && ['pending', 'approved'].includes(item.status) && missing.length > 0 && <div className="notice notice-amber or-notice" role="status"><span>The signature has no {missing.join(', ')} yet. Complete it so readers see a real company. {editable && <button type="button" className="text-link" onClick={() => navigate('/outreach/offer')}>Open Your offer</button>}</span></div>}
+          {!editing && item.sign && unsent(item) && <div className="notice notice-blue or-notice"><span>{plural(older, 'waiting email keeps', 'waiting emails keep')} your earlier signature.</span>{approver && <Button onClick={() => act(outreach.renewSignature(), 'All waiting emails have your current signature.')}>Use the current one</Button>}</div>}
           {!editing && info.company && info.company.signals.length > 0 && !item.conversation_id && <div className="or-evidence"><strong>What this is based on</strong>{info.company.signals.map(x => <span key={x.code}>{x.label}: {x.value}</span>)}<small>Check the claim on their website before you approve it.</small></div>}
           {tab === 'pending' && problems.length > 0 && !editing && <div className="notice notice-amber or-notice" role="status"><ul>{problems.map(p => <li key={p}>{p}</li>)}</ul></div>}
           {failed ? <div className="notice notice-amber or-notice" role="status"><span><strong>Was this email sent?</strong> {item.reason} Look in the Sent folder of your mailbox, then say what you found.</span></div> : item.reason && <p className="muted">{item.reason}</p>}
