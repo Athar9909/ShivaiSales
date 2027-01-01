@@ -16,10 +16,10 @@ export const SIGNALS: SignalInfo[] = [
 /** Where companies are found. Prices are the provider's public list price per 1,000 searches. */
 export type Source = {id: SourceChoice; integration: string | null; name: string; help: string; per_thousand: number};
 export const SOURCES: Source[] = [
-  {id: 'auto', integration: null, name: 'All at once', help: 'OpenStreetMap, Gemini and the accounts you connect search at the same time. Finds the most.', per_thousand: 0},
+  {id: 'auto', integration: null, name: 'All at once', help: 'Every place is searched together. ShivAi compares the results and keeps the best complete leads.', per_thousand: 0},
   {id: 'osm', integration: null, name: 'OpenStreetMap', help: 'Free public map data. No account needed. Best for shops, clinics, hotels and offices.', per_thousand: 0},
   {id: 'gemini', integration: null, name: 'Gemini', help: 'Names companies it knows. ShivAi opens each website to check them.', per_thousand: 0},
-  {id: 'serper', integration: 'serper', name: 'Serper', help: 'Google search results. 2,500 free searches with a new account.', per_thousand: 1},
+  {id: 'serper', integration: 'serper', name: 'Serper', help: 'Google Maps and Google search, with ratings and reviews.', per_thousand: 1},
   {id: 'dataforseo', integration: 'dataforseo', name: 'DataForSEO', help: 'Google Maps listings with phone and rating.', per_thousand: 2},
   {id: 'shivai', integration: null, name: 'ShivAi web search', help: 'Claude or ChatGPT searches the web and explains why each company fits.', per_thousand: 0},
 ];

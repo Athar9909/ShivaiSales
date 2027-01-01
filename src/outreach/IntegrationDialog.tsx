@@ -23,6 +23,9 @@ export function IntegrationDialog({item, onClose}: {item: Integration; onClose: 
     <div className="notice notice-blue"><ShieldCheck size={17}/><span>ShivAi checks it with {item.name}, then keeps it encrypted. Searches use your own {item.name} account.</span></div>
     {error && <div className="notice notice-red or-notice" role="alert">{error}</div>}
   </div><div className="modal-footer"><Button type="button" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" busy={busy === 'connect'} disabled={Boolean(busy) || values.some(v => !v.trim())}>Connect</Button></div></form></Modal>;
+  if (real && account && 'included' in account && account.included) return <Modal title={item.name} description={item.help} onClose={onClose}><div className="modal-body">
+    <div className="notice notice-blue"><ShieldCheck size={17}/><span>{item.name} is included with ShivAi, so you do not need an account. You can use your own instead.</span></div>
+  </div><div className="modal-footer"><Button onClick={() => setReplacing(true)}>Use your own {item.fields.length > 1 ? 'login' : 'key'}</Button><Button variant="primary" onClick={onClose}>Done</Button></div></Modal>;
   if (real && account) return <Modal title={item.name} description={item.help} onClose={onClose}><div className="modal-body">
     <dl className="or-account"><div><dt>{item.fields[0]}</dt><dd>{account.shown}</dd></div>{leftAt(account) && <div><dt>Balance</dt><dd>{leftAt(account)}</dd></div>}<div><dt>Connected</dt><dd>{when(account.at)}</dd></div></dl>{site}
   </div><div className="modal-footer"><Button variant="danger" busy={busy === 'disconnect'} disabled={Boolean(busy)} onClick={disconnect}>Disconnect</Button><Button onClick={() => setReplacing(true)}>Use another {item.fields.length > 1 ? 'login' : 'key'}</Button><Button variant="primary" onClick={onClose}>Done</Button></div></Modal>;

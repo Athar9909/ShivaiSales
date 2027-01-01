@@ -42,7 +42,7 @@ export type SourceId = 'shivai' | 'osm' | 'gemini' | 'serper' | 'dataforseo';
 /** One place to look, or all of them at the same time. */
 export type SourceChoice = SourceId | 'auto';
 /** The workspace's own account at a search service. `left`: searches at Serper, US dollars at DataForSEO. The key itself never comes back. */
-export type Connected = {id: SourceId; shown: string; left: number | null; at: string};
+export type Connected = {id: SourceId; shown: string; left: number | null; at: string; /** ShivAi's own account, used while the workspace has none. */ included?: boolean};
 export type Provider = {id: AiProvider; name: string; configured: boolean};
 /** AI work running on the server: finding companies, writing an email or reading a reply. */
 export type Job = {id: string; kind: 'find' | 'write' | 'read'; text: string; started: number; company_id?: string | null};
